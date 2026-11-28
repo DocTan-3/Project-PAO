@@ -71,7 +71,8 @@ export function SettingsPage({ onMenu }: { onMenu: () => void }) {
         setAdminMsg({ ok: true, text: r.tookOver ? 'Admin mode is on. The phone that was the admin before has been switched off.' : 'Admin mode is on.' });
       }
     } catch (e) {
-      setAdminMsg({ ok: false, text: packErrorText(e) });
+      const text = packErrorText(e);
+      if (text) setAdminMsg({ ok: false, text });
     } finally {
       setAdminBusy(false);
     }

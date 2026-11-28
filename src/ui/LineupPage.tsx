@@ -126,7 +126,7 @@ export function LineupPage({
       if (r.ok) publish.onDone(r.count);
       else setPubError(r.reason === 'empty' ? 'There are no line ups to update.' : 'Another phone is now the admin. This phone is back to normal.');
     } catch (e) {
-      setPubError(packErrorText(e));
+      setPubError(packErrorText(e) || null);
     } finally {
       setPubBusy(false);
     }

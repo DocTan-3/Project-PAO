@@ -8,7 +8,7 @@ export class PackError extends Error {
   }
 }
 
-/** The message to show a person, in plain words. */
+/** The message to show a person, in plain words. Empty means show nothing (a busy service is left unsaid). */
 export function packErrorText(e: unknown): string {
   const kind = e instanceof PackError ? e.kind : 'other';
   switch (kind) {
@@ -17,7 +17,7 @@ export function packErrorText(e: unknown): string {
     case 'missing':
       return 'The team songs could not be found. Ask the admin to update them.';
     case 'busy':
-      return 'The song service is busy. Please try again in a few minutes.';
+      return '';
     case 'auth':
       return 'This phone is not allowed to update the team. Ask for a new app version.';
     default:

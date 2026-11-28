@@ -64,6 +64,8 @@ export function useSongsTeam(songs: Song[], onUpdate: (pack: Song[]) => Promise<
   const notice = useUpdateNotice();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
+  /** show an error, unless it has no text (a busy service says nothing) */
+  const setErr = (text: string) => setNote(text ? { ok: false, text } : null);
   const [lastUpd, setLastUpd] = useState<number | null>(lastUpdateAt);
   const [, bump] = useState(0);
 
@@ -83,7 +85,7 @@ export function useSongsTeam(songs: Song[], onUpdate: (pack: Song[]) => Promise<
         setNote({ ok: true, text: updatedMessage(plan) });
       }
     } catch (e) {
-      setNote({ ok: false, text: packErrorText(e) });
+      setErr(packErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -97,7 +99,7 @@ export function useSongsTeam(songs: Song[], onUpdate: (pack: Song[]) => Promise<
       if (r.ok) setNote({ ok: true, text: `Updated ${plural(r.count, 'song', 'songs')}. Everyone gets them when they tap Update.` });
       else if (r.reason === 'empty') setNote({ ok: false, text: 'There are no songs to update.' });
     } catch (e) {
-      setNote({ ok: false, text: packErrorText(e) });
+      setErr(packErrorText(e));
     } finally {
       setBusy(false);
       bump((n) => n + 1);
@@ -178,6 +180,7 @@ export function useLineupsTeam(
   const notice = useUpdateNotice();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
+  const setErr = (text: string) => setNote(text ? { ok: false, text } : null);
   const [last, setLast] = useState<number | null>(lastLineupsUpdateAt);
   const [, bump] = useState(0);
 
@@ -198,7 +201,8 @@ export function useLineupsTeam(
       }
     } catch (e) {
       const kind = (e as { kind?: string })?.kind;
-      setNote({ ok: false, text: kind === 'missing' ? 'The admin has not added any line ups yet.' : packErrorText(e) });
+      if (kind === 'missing') setNote({ ok: false, text: 'The admin has not added any line ups yet.' });
+      else setErr(packErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -214,7 +218,7 @@ export function useLineupsTeam(
         onPublished();
       } else if (r.reason === 'empty') setNote({ ok: false, text: 'There are no line ups to update.' });
     } catch (e) {
-      setNote({ ok: false, text: packErrorText(e) });
+      setErr(packErrorText(e));
     } finally {
       setBusy(false);
       bump((n) => n + 1);
