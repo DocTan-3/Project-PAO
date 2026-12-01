@@ -32,6 +32,7 @@ export function Library({
   onDelete,
   onMenu,
   onUpdate,
+  canEdit = true,
 }: {
   songs: Song[];
   onOpen: (id: string) => void;
@@ -39,6 +40,8 @@ export function Library({
   onDelete: (id: string) => void;
   onMenu: () => void;
   onUpdate: (pack: Song[]) => Promise<UpdatePlan>;
+  /** only the admin phone can add or delete songs when team updates are set up */
+  canEdit?: boolean;
 }) {
   const team = useSongsTeam(songs, onUpdate);
   const [lang, setLangState] = useState<Language>(loadLang);
@@ -219,17 +222,17 @@ export function Library({
                   ) : (
                     <button
                       class={`song-card${hold.pressing === s.id ? ' pressing' : ''}`}
-                      {...hold.bind(s.id)}
+                      {...(canEdit ? hold.bind(s.id) : {})}
                       onKeyDown={(e) => {
-                        if (e.key === 'Delete' || e.key === 'Backspace') {
+                        if (canEdit && (e.key === 'Delete' || e.key === 'Backspace')) {
                           e.preventDefault();
                           setConfirmId(s.id);
                         }
                       }}
                       onClick={() => {
-                        if (!hold.consumeClick()) { try { sessionStorage.setItem('pao:from', ''); } catch { /* ignore */ } onOpen(s.id); } // the press that opened the delete prompt must not also open the song
+                        if (!canEdit || !hold.consumeClick()) { try { sessionStorage.setItem('pao:from', ''); } catch { /* ignore */ } onOpen(s.id); } // the press that opened the delete prompt must not also open the song
                       }}
-                      aria-label={`${s.title || 'Untitled'}${s.artist ? `, ${s.artist}` : ''}. Press and hold, or press Delete, to delete.`}
+                      aria-label={`${s.title || 'Untitled'}${s.artist ? `, ${s.artist}` : ''}.${canEdit ? ' Press and hold, or press Delete, to delete.' : ''}`}
                     >
                       <span class={`keybadge${s.key ? '' : ' none'}`}>{s.key ?? '–'}</span>
                       <span>
@@ -246,9 +249,11 @@ export function Library({
         ))}
       </div>
 
+      {canEdit && (
       <button class="fab" onClick={() => onNew(lang)} aria-label={`New ${langLabel} song`} title={`New ${langLabel} song`}>
         <Icon name="plus" size={26} />
       </button>
+      )}
     </main>
   );
 }

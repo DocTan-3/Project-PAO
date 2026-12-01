@@ -1,5 +1,5 @@
 import { App } from '@capacitor/app';
-import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export type BackAction = 'close-overlay' | 'to-songs' | 'history-back' | 'exit';
 
@@ -16,20 +16,17 @@ export function backAction(hash: string, overlayOpen: boolean, historyLength: nu
 
 const OVERLAYS = '.drawer-wrap.open, .sheet-backdrop, .picker, .ctb-wrap';
 
-const isDark = (): boolean => document.documentElement.getAttribute('data-tone') === 'dark';
-
 /** Android only: paints the area behind the status and navigation bars (see BarColorPlugin.java). */
 const BarColor = registerPlugin<{ set(options: { color: string }): Promise<void> }>('BarColor');
 
-/** The bars take the app's own background colour, so they always match the app and the icons contrast. */
+/**
+ * The bars take the app's own background colour, so they always match the app. The same call makes the icons and the
+ * clock dark on a light colour and light on a dark one (decided in Android from the colour), so they are readable
+ * even when the phone itself is in dark mode.
+ */
 function syncBarColor(): void {
   const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   if (color) BarColor.set({ color }).catch(() => undefined);
-}
-
-/** Match the status and navigation bar icons to the app's own theme (which can differ from the phone's). */
-function syncSystemBars(): void {
-  SystemBars.setStyle({ style: isDark() ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => undefined);
 }
 
 /** Hook the app up to Android: the back button and the system bar colours. Does nothing in a browser. */
@@ -44,10 +41,6 @@ export function initNative(): void {
     else void App.exitApp();
   });
 
-  const syncBars = () => {
-    syncSystemBars();
-    syncBarColor();
-  };
-  syncBars();
-  new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tone', 'data-palette', 'data-mode'] });
+  syncBarColor();
+  new MutationObserver(syncBarColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tone', 'data-palette', 'data-mode'] });
 }

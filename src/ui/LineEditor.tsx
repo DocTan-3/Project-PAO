@@ -25,6 +25,8 @@ export interface LineEditorProps {
   onBackspaceAtStart: () => void;
   onRemoveLine: () => void;
   registerInput: (el: HTMLInputElement | null) => void;
+  /** team members: the words cannot be changed, only the chords */
+  lyricsLocked?: boolean;
 }
 
 interface Chip {
@@ -160,8 +162,11 @@ export function LineEditor(p: LineEditorProps) {
             autocapitalize="sentences"
             spellcheck={false}
             enterkeyhint="next"
+            readOnly={p.lyricsLocked}
+            aria-readonly={p.lyricsLocked}
             onInput={(e) => p.onChange(setLyrics(line, (e.currentTarget as HTMLInputElement).value), `lyrics-${line.id}`)}
             onKeyDown={(e) => {
+              if (p.lyricsLocked) return;
               const el = e.currentTarget as HTMLInputElement;
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -174,9 +179,11 @@ export function LineEditor(p: LineEditorProps) {
           />
         </div>
       </div>
-      <button type="button" class="le-del" onClick={p.onRemoveLine} aria-label="Delete line" title="Delete line">
-        ×
-      </button>
+      {!p.lyricsLocked && (
+        <button type="button" class="le-del" onClick={p.onRemoveLine} aria-label="Delete line" title="Delete line">
+          ×
+        </button>
+      )}
     </div>
   );
 }

@@ -43,10 +43,13 @@ export function Editor({
   initial,
   store,
   onExit,
+  restricted = false,
 }: {
   initial: Song;
   store: SongStore;
   onExit: (to: ExitTarget, savedId: string | null) => void;
+  /** team members: only the notes and the chord positions can be changed (not the words, details or the song itself) */
+  restricted?: boolean;
 }) {
   const [song, setSong] = useState<Song>(initial);
   const songRef = useRef(song);
@@ -120,7 +123,7 @@ export function Editor({
 
   const exit = async (to: ExitTarget) => {
     const s = songRef.current;
-    if (isBlank(s)) {
+    if (!restricted && isBlank(s)) {
       await store.delete(s.id);
       onExit('library', null);
       return;
@@ -228,20 +231,30 @@ export function Editor({
       </header>
 
       <section class="meta">
-        <input
-          id="song-title"
-          class="meta-title"
-          placeholder="Song title"
-          value={song.title}
-          onInput={(e) => commit(setMeta(song, { title: (e.currentTarget as HTMLInputElement).value }), 'title')}
-        />
-        <input
-          id="song-artist"
-          class="meta-artist"
-          placeholder="Artist"
-          value={song.artist}
-          onInput={(e) => commit(setMeta(song, { artist: (e.currentTarget as HTMLInputElement).value }), 'artist')}
-        />
+        {restricted ? (
+          <div class="meta-ro">
+            <b>{song.title || 'Untitled'}</b>
+            {song.artist && <span>{song.artist}</span>}
+          </div>
+        ) : (
+          <>
+            <input
+              id="song-title"
+              class="meta-title"
+              placeholder="Song title"
+              value={song.title}
+              onInput={(e) => commit(setMeta(song, { title: (e.currentTarget as HTMLInputElement).value }), 'title')}
+            />
+            <input
+              id="song-artist"
+              class="meta-artist"
+              placeholder="Artist"
+              value={song.artist}
+              onInput={(e) => commit(setMeta(song, { artist: (e.currentTarget as HTMLInputElement).value }), 'artist')}
+            />
+          </>
+        )}
+        {!restricted && (
         <label class="ctl lang-ctl">
           <span class="ctl-label">Language</span>
           <select
@@ -254,6 +267,8 @@ export function Editor({
             ))}
           </select>
         </label>
+        )}
+        {!restricted && (
         <div class="ctl cat-ctl" role="group" aria-label="Category">
           <span class="ctl-label">Category</span>
           <div class="cat-seg" id="song-category">
@@ -270,8 +285,9 @@ export function Editor({
             ))}
           </div>
         </div>
+        )}
         <label class="notes-field">
-          <span class="lbl">Notes for other players</span>
+          <span class="lbl">Notes</span>
           <textarea
             id="song-notes"
             rows={3}
@@ -280,6 +296,7 @@ export function Editor({
             onInput={(e) => commit(setMeta(song, { notes: (e.currentTarget as HTMLTextAreaElement).value }), 'notes')}
           />
         </label>
+        {!restricted && (
         <label class="notes-field">
           <span class="lbl">Reference video link (optional)</span>
           <input
@@ -298,7 +315,9 @@ export function Editor({
           />
           {song.videoUrl && !webUrl(song.videoUrl) && <span class="field-hint bad" id="video-hint">That does not look like a web link.</span>}
         </label>
+        )}
         <div class="meta-row">
+          {!restricted && (
           <label class="ctl">
             <span class="ctl-label">Key</span>
             <select
@@ -312,6 +331,8 @@ export function Editor({
               ))}
             </select>
           </label>
+          )}
+          {!restricted && (
           <div class="ctl">
             <span class="ctl-label">Shift all chords</span>
             <div class="stepper">
@@ -319,6 +340,7 @@ export function Editor({
               <button class="btn" onClick={() => commit(applyTranspose(song, 1))} aria-label="Shift all chords up a semitone">+1</button>
             </div>
           </div>
+          )}
           <div class="ctl">
             <span class="ctl-label">Text size</span>
             <div class="stepper">
@@ -335,16 +357,22 @@ export function Editor({
       {song.sections.map((sec) => (
         <section class="ed-section" key={sec.id}>
           <div class="sec-head">
-            <input
-              class="sec-label"
-              aria-label="Section name"
-              placeholder="Section name"
-              value={sec.label}
-              onInput={(e) => commit(setSectionLabel(song, sec.id, (e.currentTarget as HTMLInputElement).value), `sec-${sec.id}`)}
-            />
-            <button class="btn sm" onClick={() => commit(removeSection(song, sec.id))} aria-label={`Remove section ${sec.label}`}>
-              Remove
-            </button>
+            {restricted ? (
+              <span class="sec-label sec-ro">{sec.label}</span>
+            ) : (
+              <>
+                <input
+                  class="sec-label"
+                  aria-label="Section name"
+                  placeholder="Section name"
+                  value={sec.label}
+                  onInput={(e) => commit(setSectionLabel(song, sec.id, (e.currentTarget as HTMLInputElement).value), `sec-${sec.id}`)}
+                />
+                <button class="btn sm" onClick={() => commit(removeSection(song, sec.id))} aria-label={`Remove section ${sec.label}`}>
+                  Remove
+                </button>
+              </>
+            )}
           </div>
           {sec.lines.map((line) => (
             <LineEditor
@@ -377,12 +405,14 @@ export function Editor({
                 if (sel?.lineId === line.id) setSel(null);
                 if (pending?.lineId === line.id) setPending(null);
               }}
+              lyricsLocked={restricted}
               registerInput={(el) => {
                 if (el) inputs.current.set(line.id, el);
                 else inputs.current.delete(line.id);
               }}
             />
           ))}
+          {!restricted && (
           <button
             class="btn sm add-line"
             onClick={() => {
@@ -393,9 +423,11 @@ export function Editor({
           >
             + Add line
           </button>
+          )}
         </section>
       ))}
 
+      {!restricted && (
       <div class="add-sections" aria-label="Add section">
         <span class="muted">Add section</span>
         {SECTION_NAMES.map((n) => (
@@ -404,7 +436,9 @@ export function Editor({
           </button>
         ))}
       </div>
+      )}
 
+      {!restricted && (
       <div class="danger-zone">
         {confirmDelete ? (
           <div class="confirm" role="alertdialog" aria-label="Confirm delete">
@@ -416,6 +450,7 @@ export function Editor({
           <button class="btn danger" onClick={() => setConfirmDelete(true)}>Delete this song</button>
         )}
       </div>
+      )}
 
       {pending && pendingLine && !sel && (
         <div class="ctb-wrap" ref={toolbarRef}>

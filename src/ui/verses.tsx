@@ -32,7 +32,7 @@ export function Verse({ text, id }: { text: string; id?: string }) {
 // shown once each time the app starts, never again while it stays open
 let shown = false;
 
-/** The opening screen: a verse for about three seconds (tap to skip), then the app. */
+/** The opening screen: a verse for about three seconds (a tap does not close it), then the app. */
 export function Splash() {
   // automated browsers (the tests) skip it
   const skip = typeof navigator !== 'undefined' && navigator.webdriver === true;
@@ -50,7 +50,7 @@ export function Splash() {
   }, [open]);
   if (!open) return null;
   return (
-    <div class={`splash${fading ? ' fade' : ''}`} id="splash" role="status" onClick={() => setOpen(false)}>
+    <div class={`splash${fading ? ' fade' : ''}`} id="splash" role="status">
       <p>{VERSES.splash}</p>
     </div>
   );

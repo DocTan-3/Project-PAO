@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { MORE_SAMPLES, demoSongs, tagalogDemoSongs } from '../model/demo';
-import { allHymns } from '../model/hymns';
+import { BASIC_SAMPLES, KEEP_SONG_ID, demoSongs, tagalogDemoSongs } from '../model/demo';
 import { newSong } from '../model/edit';
 import { groupSongs, languageOf } from '../model/library';
 import {
@@ -102,6 +101,8 @@ function AppInner() {
   const admin = useAdmin();
   /** Only the admin phone can create or change line ups when team updates are set up; everyone else views them. */
   const canEditLineups = !updatesAvailable || admin;
+  /** the same for songs: team members cannot add or delete songs, and can only change notes and chord positions */
+  const canEditSongs = !updatesAvailable || admin;
 
   const refresh = useCallback(async () => {
     setSongs(await store.list());
@@ -127,10 +128,18 @@ function AppInner() {
         flag('pao:seeded-tl', '1');
         all = await store.list();
       }
-      // more sample songs (public-domain hymns), added once to every phone
-      if (MORE_SAMPLES && !flag('pao:seeded-hymns')) {
-        for (const s of allHymns()) if (!all.some((x) => x.id === s.id)) await store.put(s);
-        flag('pao:seeded-hymns', '1');
+      // one-time clean-up: every song except Amazing Grace is removed, and line up slots that used them become empty
+      if (!BASIC_SAMPLES && !flag('pao:songs-reset-1')) {
+        const gone = all.filter((x) => x.id !== KEEP_SONG_ID);
+        for (const x of gone) await store.delete(x.id);
+        if (gone.length > 0) {
+          for (const l of await store.listLineups()) {
+            const cleaned = gone.reduce((acc, x) => removeSongFromLineup(acc, x.id), l);
+            if (cleaned !== l) await store.putLineup(cleaned);
+          }
+        }
+        for (const x of demoSongs()) if (!all.some((y) => y.id === x.id)) await store.put(x);
+        flag('pao:songs-reset-1', '1');
         all = await store.list();
       }
       setSongs(all);
@@ -211,6 +220,7 @@ function AppInner() {
           key={song.id}
           initial={song}
           store={store}
+          restricted={!canEditSongs}
           onExit={(to: ExitTarget, id) => go(to === 'preview' && id ? `#song-${id}` : '')}
         />
       );
@@ -356,6 +366,7 @@ function AppInner() {
         onOpen={(id) => go(`#song-${id}`)}
         onDelete={deleteSong}
         onUpdate={updateFromTeam}
+        canEdit={canEditSongs}
         onNew={async (language: Language) => {
           const s = { ...newSong(), language };
           await store.put(s);

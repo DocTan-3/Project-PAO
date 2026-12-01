@@ -104,7 +104,8 @@ export function Reader({
     onPrev: () => go('prev'),
     onNext: () => go('next'),
     onEdge: (dir) => nav && setToast(dir === 'next' ? 'That was the last song' : 'This is the first song'),
-    disabled: !nav || !!sheet,
+    // with the Chords box open, only the chord cards swipe, never the whole screen
+    disabled: !nav || !!sheet || openSec === 'chords',
   });
 
   // lyrics width, and the pinned header's height (the tablet sidebar sticks just below it)

@@ -1,12 +1,19 @@
 import { mkLine as L, mkSection as S, mkSong } from './build';
 import type { Song } from './types';
 
-/** More sample songs (hymns) are added unless the build says VITE_SAMPLES=basic (used by the automatic tests). */
-export const MORE_SAMPLES = import.meta.env.VITE_SAMPLES !== 'basic';
+/**
+ * The app starts with one sample song, Amazing Grace. The automatic tests build with VITE_SAMPLES=basic to keep the
+ * original six sample songs (English and Tagalog) so they have a few songs to work with.
+ */
+export const BASIC_SAMPLES = import.meta.env.VITE_SAMPLES === 'basic';
+
+/** The id every phone gives the sample Amazing Grace, so a team update never shows it twice. */
+export const KEEP_SONG_ID = 'demo-amazing-grace';
 
 /** Public-domain songs used to seed an empty library. */
 export function demoSongs(): Song[] {
-  return [...englishDemoSongs(), ...tagalogDemoSongs()].map(fixed);
+  const all = [...englishDemoSongs(), ...tagalogDemoSongs()].map(fixed);
+  return BASIC_SAMPLES ? all : all.filter((s) => s.id === KEEP_SONG_ID);
 }
 
 /** Every phone gets the same id and time for a sample song, so a team update never shows one twice. */
@@ -91,7 +98,7 @@ function englishDemoSongs(): Song[] {
 
 /** Traditional Filipino folk songs (public domain). */
 export function tagalogDemoSongs(): Song[] {
-  return tagalogRaw().map(fixed);
+  return BASIC_SAMPLES ? tagalogRaw().map(fixed) : [];
 }
 
 function tagalogRaw(): Song[] {

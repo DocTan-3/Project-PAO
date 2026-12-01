@@ -1124,3 +1124,13 @@ a.btn { text-decoration: none; }
 /* at very large text the reader's top row wraps instead of pushing a button off the screen */
 .reader-head .topbar { flex-wrap: wrap; row-gap: 2px; }
 .reader-head .topbar .titles { flex: 1 1 110px; min-width: 110px; }
+
+/* team members see the title and the section names as plain text */
+.meta-ro { display: grid; gap: 2px; }
+.meta-ro b { font-family: var(--display); font-size: 1.15rem; }
+.meta-ro span { color: var(--muted); font-size: .9rem; }
+.sec-ro { display: block; padding: 6px 2px; font-weight: 700; }
+
+/* the verse sits lower on Favorites, Chords and Settings */
+.favorites .verse, .chords-page .verse, .settings-page .verse { margin-top: 30px; }
+.favorites .empty .verse { margin-top: 26px; }

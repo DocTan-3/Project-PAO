@@ -3,6 +3,9 @@ package app.pao.songbook;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.Window;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -11,7 +14,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Paints the area behind the phone's status bar and navigation bar in the app's own background colour, so the
  * bars always match the app (and the dark or light icons chosen for them always contrast), whatever the phone's
- * own light or dark setting is. The web app calls this whenever its palette or Day/Night look changes.
+ * own light or dark setting is. The icons and the clock are made dark on a light colour and light on a dark colour,
+ * so they stay readable even when the phone is in dark mode and the app is in its Day look. The web app calls this
+ * whenever its palette or Day/Night look changes.
  */
 @CapacitorPlugin(name = "BarColor")
 public class BarColorPlugin extends Plugin {
@@ -35,6 +40,11 @@ public class BarColorPlugin extends Plugin {
             window.getDecorView().setBackgroundColor(color);
             window.setStatusBarColor(color);
             window.setNavigationBarColor(color);
+            // dark icons on a light background, light icons on a dark one, whatever the phone's own setting is
+            boolean lightBackground = ColorUtils.calculateLuminance(color) > 0.5;
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+            controller.setAppearanceLightStatusBars(lightBackground);
+            controller.setAppearanceLightNavigationBars(lightBackground);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // stop the phone from adding its own grey scrim behind the bars
                 window.setStatusBarContrastEnforced(false);
