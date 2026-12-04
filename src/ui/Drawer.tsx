@@ -16,7 +16,6 @@ const ITEMS: { id: Section; label: string; icon: IconName }[] = [
 export function Drawer({
   open,
   active,
-  counts,
   keepAwake,
   onKeepAwake,
   onPick,
@@ -24,7 +23,6 @@ export function Drawer({
 }: {
   open: boolean;
   active: Section;
-  counts: Partial<Record<Section, number>>;
   keepAwake: boolean;
   onKeepAwake: (on: boolean) => void;
   onPick: (s: Section) => void;
@@ -64,7 +62,6 @@ export function Drawer({
               >
                 <Icon name={it.icon} size={22} />
                 <span class="drawer-label">{it.label}</span>
-                {counts[it.id] !== undefined && <span class="drawer-count">{counts[it.id]}</span>}
               </button>
             </li>
           ))}

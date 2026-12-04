@@ -16,7 +16,6 @@ import type { Language, Song } from '../model/types';
 import { Drawer, type Section } from './Drawer';
 import { Editor, type ExitTarget } from './Editor';
 import { ChordsPage } from './ChordsPage';
-import { favoriteIds } from '../model/favorites';
 import { FavoritesPage } from './FavoritesPage';
 import { Library } from './Library';
 import { LineupList } from './LineupList';
@@ -203,7 +202,6 @@ function AppInner() {
     <Drawer
       open={menuOpen}
       active={active}
-      counts={{ songs: songs.length, lineups: lineups.length, favorites: favoriteIds().filter((id) => songs.some((s) => s.id === id)).length }}
       keepAwake={keepAwake}
       onKeepAwake={setKeepAwake}
       onPick={pickSection}
@@ -211,6 +209,7 @@ function AppInner() {
     />
   );
 
+  const screen = () => {
   // ---- editor ----
   if (route.kind === 'edit') {
     const song = songs.find((s) => s.id === route.id);
@@ -375,5 +374,13 @@ function AppInner() {
       />
       {drawer('songs')}
     </>
+  );
+  };
+
+  // every change of screen fades in and rises a little; swiping between songs keeps the same key, so it does not repeat
+  return (
+    <div class="screen" key={route.kind}>
+      {screen()}
+    </div>
   );
 }

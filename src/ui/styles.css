@@ -793,8 +793,6 @@ body::after { content: ""; position: fixed; inset: auto 0 0; height: var(--sai-b
 .drawer-item:hover { background: var(--surface-2); }
 .drawer-item.on { background: var(--accent); color: var(--on-accent); }
 .drawer-label { flex: 1; }
-.drawer-count { min-width: 1.8em; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums; }
-.drawer-item.on .drawer-count { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
 
 /* line up list */
 .lineup-card {
@@ -1140,3 +1138,7 @@ a.btn { text-decoration: none; }
 .sec-panel > *, .sec-panel .cpanel { min-width: 0; max-width: 100%; }
 .cpanel-row { overscroll-behavior-x: contain; }
 .reader { overflow-x: clip; }
+
+/* ---- screen transition: the new screen fades in and rises a little (250 ms) ---- */
+.screen { position: relative; animation: screen-in .25s ease-out backwards; }
+@keyframes screen-in { from { opacity: 0; top: 14px; } to { opacity: 1; top: 0; } }
