@@ -18,7 +18,7 @@ describe('repeat a section', () => {
   it('copies the lyrics and chords right after the section, with new ids', () => {
     const s = song();
     const out = repeatSection(s, s.sections[0]!.id);
-    expect(out.sections.map((x) => x.label)).toEqual(['Verse 1', 'Verse 1 (repeat)', 'Chorus']);
+    expect(out.sections.map((x) => x.label)).toEqual(['Verse 1', 'Verse 1', 'Chorus']);
     const [a, b] = out.sections;
     expect(b!.lines.map((l) => l.lyrics)).toEqual(a!.lines.map((l) => l.lyrics));
     expect(b!.lines[0]!.chords.map((c) => [c.at, c.text])).toEqual(a!.lines[0]!.chords.map((c) => [c.at, c.text]));

@@ -26,6 +26,7 @@ import {
 } from './appearance';
 import { Icon } from './icons';
 import { showGuideAgain } from './Guide';
+import { WIDGET_LOOKS, loadWidgetLook, setWidgetLook, type WidgetLook } from '../widget';
 import { VERSES, Verse } from './verses';
 import { ThemeToggle } from './theme';
 
@@ -38,6 +39,7 @@ export function SettingsPage({ onMenu }: { onMenu: () => void }) {
   const admin = useAdmin();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [widgetLook, setWidgetLookState] = useState<WidgetLook>(loadWidgetLook);
   const [adminMsg, setAdminMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [adminBusy, setAdminBusy] = useState(false);
 
@@ -201,6 +203,29 @@ export function SettingsPage({ onMenu }: { onMenu: () => void }) {
             <span class="pv-seg"><b>C</b><span>His </span></span>
             <span class="pv-seg"><b>G</b><span>Glory</span></span>
           </p>
+        </div>
+      </section>
+
+      <section class="set-sec" aria-labelledby="set-widget">
+        <h2 id="set-widget">Home screen widget</h2>
+        <p class="set-hint">Add “BPCG - PAW” from your phone's widget list. It shows this Sunday's songs and can be made any size. Choose how it looks:</p>
+        <div class="seg" role="radiogroup" aria-label="Widget look">
+          {WIDGET_LOOKS.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              role="radio"
+              id={`widget-${w.id}`}
+              aria-checked={widgetLook === w.id}
+              class={`seg-btn${widgetLook === w.id ? ' on' : ''}`}
+              onClick={() => {
+                setWidgetLookState(w.id);
+                setWidgetLook(w.id);
+              }}
+            >
+              {w.label}
+            </button>
+          ))}
         </div>
       </section>
 

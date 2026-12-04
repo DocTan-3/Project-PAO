@@ -10,6 +10,7 @@ import {
   copyPeople,
   copySource,
   hasPeople,
+  hasTransition,
   isCopied,
   peopleOf,
   setPerson,
@@ -38,7 +39,7 @@ function People({ lineup, slot, pair, readOnly, onChange }: { lineup: Lineup; sl
     return (
       <dl class="people ro" id={`people-${slot}`}>
         {pair && <dt class="people-title">{pair} team</dt>}
-        {PEOPLE_FIELDS.filter((f) => p[f.key].trim() !== '').map((f) => (
+        {PEOPLE_FIELDS.filter((f) => p[f.key].trim() !== '' && (f.key !== 'transition' || hasTransition(slot))).map((f) => (
           <div key={f.key}>
             <dt>{f.label}</dt>
             <dd>{p[f.key]}</dd>
@@ -86,7 +87,7 @@ function People({ lineup, slot, pair, readOnly, onChange }: { lineup: Lineup; sl
       {[keys!, guitar!, bass!, drums!].map((f) => field(f))}
       {copyBtn('backup', 'Backup singers')}
       {field(backup!, true)}
-      {field(transition!, true)}
+      {hasTransition(slot) && field(transition!, true)}
     </div>
   );
 }

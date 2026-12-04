@@ -147,6 +147,9 @@ export const teamLabel = (key: SlotKey): string => {
 /** Does this team have a song chosen (either of the pair)? */
 const teamHasSong = (l: Lineup, key: SlotKey): boolean => SLOT_ORDER.some((k) => peopleKey(k) === key && !!l.slots[k]);
 
+/** The transition note is for the Praise and Worship songs only. */
+export const hasTransition = (key: SlotKey): boolean => peopleKey(key) === 'praise1' || peopleKey(key) === 'worship1';
+
 export const peopleOf = (l: Lineup, key: SlotKey): SlotPeople => ({ ...blankPeople(), ...(l.people?.[peopleKey(key)] ?? {}) });
 
 export function setPerson(l: Lineup, key: SlotKey, field: PersonField, value: string): Lineup {

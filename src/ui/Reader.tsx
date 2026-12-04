@@ -74,12 +74,19 @@ export function Reader({
   const toggleSec = (s: 'notes' | 'video' | 'chords') => setOpenSec((o) => (o === s ? null : s));
   // the section on screen right now (its chip is marked) and jumping to a section
   const [curSec, setCurSec] = useState<string | null>(null);
+  // a tapped chip stays marked until the person scrolls by hand (the end of a song cannot scroll the last sections to the top)
+  const tapLock = useRef(false);
   // a song always opens at its top, whatever the screen before it was scrolled to
   useEffect(() => window.scrollTo(0, 0), []);
   useEffect(() => {
     let raf = 0;
     const update = () => {
       raf = 0;
+      if (tapLock.current) return;
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && scrollY > 0) {
+        setCurSec(song.sections[song.sections.length - 1]?.id ?? null);
+        return;
+      }
       const line = (headRef.current?.getBoundingClientRect().bottom ?? 0) + 70;
       let cur: string | null = null;
       for (const sec of song.sections) {
@@ -91,10 +98,17 @@ export function Reader({
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    const byHand = () => {
+      tapLock.current = false;
+    };
     update();
     addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('touchstart', byHand, { passive: true });
+    addEventListener('wheel', byHand, { passive: true });
     return () => {
       removeEventListener('scroll', onScroll);
+      removeEventListener('touchstart', byHand);
+      removeEventListener('wheel', byHand);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [song.sections]);
@@ -107,6 +121,8 @@ export function Reader({
 
   const jumpToSection = (id: string) => {
     auto.stop();
+    tapLock.current = true;
+    setCurSec(id);
     document.getElementById(`sec-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
@@ -405,16 +421,15 @@ export function Reader({
                   })}
                 </section>
               ))}
+            {width > 0 && lastUsed && (
+              <p class="lastused" id="last-used">
+                {lastUsed.title}
+                <span>{lastUsed.sub}</span>
+              </p>
+            )}
           </div>
         </div>
       </div>
-
-      {lastUsed && (
-        <div class="lastused" id="last-used">
-          <b>{lastUsed.title}</b>
-          <span>{lastUsed.sub}</span>
-        </div>
-      )}
 
       {toast && <div class="toast" role="status">{toast}</div>}
       {sheet && (

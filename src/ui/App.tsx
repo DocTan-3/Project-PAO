@@ -9,6 +9,7 @@ import {
   lineupEntries,
   newLineup,
   nextSunday,
+  hasTransition,
   peopleOf,
   removeSongFromLineup,
   todayISO,
@@ -32,8 +33,8 @@ import { useKeepAwakeSetting } from './keepAwake';
 import { Splash } from './verses';
 import { Guide } from './Guide';
 import { syncWidget } from '../widget';
-import { WhatsNew } from './WhatsNew';
-import { WHATS_NEW, lineupChangeLines, songChangeLines } from '../whatsnew';
+import { WhatsNew, type WhatsNewGroup } from './WhatsNew';
+import { lineupChangeLines, songChangeLines, whatsNewSince } from '../whatsnew';
 import { Reader, type ReaderNav } from './Reader';
 import { SettingsPage } from './SettingsPage';
 
@@ -87,6 +88,22 @@ const openedFromFavorites = (): boolean => {
   }
 };
 
+const loadNewIds = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem('pao:new-songs') ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+const saveNewIds = (ids: string[]): void => {
+  try {
+    localStorage.setItem('pao:new-songs', JSON.stringify(ids));
+  } catch {
+    /* ignore */
+  }
+};
+
 const automatedBrowser = (): boolean => typeof navigator !== 'undefined' && navigator.webdriver === true;
 
 const go = (hash: string) => {
@@ -111,7 +128,15 @@ function AppInner() {
   const [route, setRoute] = useState<Route>(parseRoute);
   const [menuOpen, setMenuOpen] = useState(false);
   // the "What's New" card: after an app update, and after songs or line ups were updated from the admin
-  const [whatsNewCard, setWhatsNew] = useState<{ title: string; lines: string[] } | null>(null);
+  const [whatsNewCard, setWhatsNew] = useState<{ title: string; groups: WhatsNewGroup[]; view?: 'songs' | 'lineups' } | null>(null);
+  // songs that came from the admin and have not been opened yet get a "New" tag
+  const [newSongIds, setNewSongIds] = useState<string[]>(loadNewIds);
+  const markSeen = (ids?: string[]) =>
+    setNewSongIds((cur) => {
+      const next = ids ? cur.filter((x) => !ids.includes(x)) : [];
+      saveNewIds(next);
+      return next;
+    });
   // automated browsers (the tests) do not get the card, so it never covers what they click; a test can ask for it
   const whatsNew = whatsNewCard && (!automatedBrowser() || flag('pao:show-whatsnew') === '1') ? whatsNewCard : null;
   const [keepAwake, setKeepAwake] = useKeepAwakeSetting();
@@ -131,8 +156,8 @@ function AppInner() {
     const existing = !!flag('pao:seeded');
     if (existing) flag('pao:guide-seen', '1');
     const before = flag('pao:version');
-    const items = WHATS_NEW[__APP_VERSION__];
-    if (items && (before !== null ? before !== __APP_VERSION__ : existing)) setWhatsNew({ title: `What's new in ${__APP_VERSION__}`, lines: items });
+    const groups = whatsNewSince(before ?? (existing ? '0.0.0' : __APP_VERSION__), __APP_VERSION__);
+    if (groups.length > 0 && (before !== null || existing)) setWhatsNew({ title: "What's New", groups });
     flag('pao:version', __APP_VERSION__);
     setLocalSource(async () => ({ songs: await store.list(), lineups: await store.listLineups() }));
     startNoticeChecks();
@@ -180,7 +205,11 @@ function AppInner() {
 
   // keep the home screen widget showing the coming line up
   useEffect(() => {
-    if (songs) syncWidget(lineups, songs);
+    if (!songs) return;
+    syncWidget(lineups, songs);
+    const again = () => syncWidget(lineups, songs);
+    addEventListener('pao:widget-look', again);
+    return () => removeEventListener('pao:widget-look', again);
   }, [songs, lineups]);
 
   if (!songs) return <p class="muted center">Loading…</p>;
@@ -205,7 +234,13 @@ function AppInner() {
     const plan = planUpdate(songs, pack);
     const addedNames = plan.puts.filter((p) => !songs.some((x) => x.id === p.id)).map((p) => p.title);
     const lines = songChangeLines(addedNames, plan.updated, plan.removed);
-    if (lines.length > 0) setWhatsNew({ title: "What's New", lines });
+    if (lines.length > 0) setWhatsNew({ title: "What's New", groups: [{ title: 'Songs', count: addedNames.length + plan.updated + plan.removed, lines }], view: 'songs' });
+    const addedIds = plan.puts.filter((p) => !songs.some((x) => x.id === p.id)).map((p) => p.id);
+    if (addedIds.length > 0 || plan.removes.length > 0) {
+      const next = [...new Set([...newSongIds.filter((id) => !plan.removes.includes(id)), ...addedIds])];
+      saveNewIds(next);
+      setNewSongIds(next);
+    }
     for (const s of plan.puts) await store.put(s);
     for (const id of plan.removes) await store.delete(id);
     if (plan.removes.length > 0) {
@@ -223,7 +258,7 @@ function AppInner() {
     const plan = planLineupUpdate(lineups, pack);
     const addedDates = plan.puts.filter((p) => !lineups.some((x) => x.id === p.id)).map((p) => formatDate(p.date, { weekday: 'long', month: 'long', day: 'numeric' }));
     const lines = lineupChangeLines(addedDates, plan.updated, plan.removed);
-    if (lines.length > 0) setWhatsNew({ title: "What's New", lines });
+    if (lines.length > 0) setWhatsNew({ title: "What's New", groups: [{ title: 'Line ups', count: addedDates.length + plan.updated + plan.removed, lines }], view: 'lineups' });
     for (const l of plan.puts) await store.putLineup(l);
     for (const id of plan.removes) await store.deleteLineup(id);
     await refresh();
@@ -245,9 +280,8 @@ function AppInner() {
     />
   );
 
-  /** admin only: the "Last used" box under a song */
+  /** the "Last used" line under a song, for everyone */
   const lastUsedFor = (songId: string) => {
-    if (!canEditSongs) return undefined;
     const today = todayISO();
     return lastUsedLines(lastUsedDate(songId, lineups, today), today);
   };
@@ -304,7 +338,7 @@ function AppInner() {
       const next = entries[at + 1];
       const nav: ReaderNav = {
         slot: entry.label,
-        transition: peopleOf(lineup, entry.key).transition,
+        transition: hasTransition(entry.key) ? peopleOf(lineup, entry.key).transition : undefined,
         prev: prev && { title: prev.song.title, go: () => swap(`#set-${lineup.id}-${at - 1}`) },
         next: next && { title: next.song.title, go: () => swap(`#set-${lineup.id}-${at + 1}`) },
       };
@@ -426,6 +460,8 @@ function AppInner() {
         onDelete={deleteSong}
         onUpdate={updateFromTeam}
         canEdit={canEditSongs}
+        newIds={newSongIds}
+        onSeen={markSeen}
         onNew={async (language: Language) => {
           const s = { ...newSong(), language };
           await store.put(s);
@@ -443,7 +479,19 @@ function AppInner() {
       <div class="screen" key={route.kind}>
         {screen()}
       </div>
-      {whatsNew && <WhatsNew title={whatsNew.title} lines={whatsNew.lines} onClose={() => setWhatsNew(null)} />}
+      {whatsNew && (
+        <WhatsNew
+          title={whatsNew.title}
+          groups={whatsNew.groups}
+          viewLabel={whatsNew.view === 'songs' ? 'View songs' : whatsNew.view === 'lineups' ? 'View line ups' : undefined}
+          onView={() => {
+            const to = whatsNew.view === 'lineups' ? '#lineups' : '';
+            setWhatsNew(null);
+            go(to);
+          }}
+          onClose={() => setWhatsNew(null)}
+        />
+      )}
     </>
   );
 }

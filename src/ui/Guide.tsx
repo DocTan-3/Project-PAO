@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { Logo } from './logo';
 
 /** The first-time guide: little bubbles that point at the real buttons, one at a time. */
 interface Step {
@@ -47,6 +48,8 @@ export function Guide() {
   const automated = typeof navigator !== 'undefined' && navigator.webdriver === true;
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [at, setAt] = useState(0);
+  // a friendly welcome first, then the bubbles on the real buttons
+  const [phase, setPhase] = useState<'welcome' | 'tips'>('welcome');
   const [rect, setRect] = useState<DOMRect | null>(null);
 
   // open it the first time (after the opening verse), or when asked from Settings
@@ -57,6 +60,7 @@ export function Guide() {
       const usable = STEPS.filter((s) => document.querySelector(s.target));
       if (usable.length > 0) {
         setAt(0);
+        setPhase('welcome');
         setSteps(usable);
       }
     };
@@ -69,7 +73,7 @@ export function Guide() {
     };
   }, [automated]);
 
-  const step = steps?.[at];
+  const step = phase === 'tips' ? steps?.[at] : undefined;
   const measure = () => {
     const el = step ? (document.querySelector(step.target) as HTMLElement | null) : null;
     setRect(el ? el.getBoundingClientRect() : null);
@@ -99,6 +103,19 @@ export function Guide() {
     return () => removeEventListener('keydown', key);
   }, [steps]);
 
+  if (steps && phase === 'welcome') {
+    return (
+      <div class="guide guide-welcome" id="guide-welcome" role="dialog" aria-label="Welcome">
+        <div class="guide-card">
+          <span class="guide-mark"><Logo size={64} /></span>
+          <h2>Welcome to BPCG - PAW</h2>
+          <p>Your songs, chords and line ups in one place. Let us show you around, it takes 30 seconds.</p>
+          <button class="btn primary" id="guide-start" onClick={() => setPhase('tips')}>Show me around</button>
+          <button class="btn ghost" id="guide-later" onClick={done}>Maybe later</button>
+        </div>
+      </div>
+    );
+  }
   if (!steps || !step || !rect) return null;
   const below = rect.top < innerHeight / 2;
   const pad = 6;

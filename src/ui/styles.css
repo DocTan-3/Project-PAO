@@ -1158,9 +1158,6 @@ a.btn { text-decoration: none; }
 .sec-chip.on { background: var(--text); border-color: var(--text); color: var(--bg); }
 .trans-note { margin: 4px 0 8px; padding: 6px 10px; border-left: 3px solid var(--text); background: var(--surface-2); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-weight: 650; font-size: .92rem; }
 .song section { scroll-margin-top: calc(var(--sai-top) + var(--head-h, 110px) + 52px); }
-.lastused { display: grid; gap: 2px; margin: 18px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
-.lastused b { font-size: .95rem; }
-.lastused span { color: var(--muted); font-size: .85rem; }
 
 /* ---- calendar ---- */
 .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
@@ -1196,3 +1193,24 @@ a.btn { text-decoration: none; }
 .whatsnew-card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.4; }
 @keyframes wn-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes wn-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Last used: plain text just under the lyrics */
+.lastused { margin: 14px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.lastused span { display: block; font-size: .82rem; }
+
+.guide-welcome { display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .55); }
+.guide-card { display: grid; gap: 10px; justify-items: center; width: min(360px, 100%); padding: 24px 20px; border-radius: 20px; background: var(--surface); color: var(--text); text-align: center; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.guide-card h2 { font-family: var(--display); font-size: 1.3rem; }
+.guide-card p { margin: 0; color: var(--muted); line-height: 1.45; }
+.guide-card .btn { width: 100%; }
+.guide-mark { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 18px; background: #000; overflow: hidden; }
+
+.wn-group { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.wn-tag { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.wn-group ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; line-height: 1.4; }
+.wn-buttons { display: flex; gap: 8px; }
+.wn-buttons .btn { flex: 1; }
+/* New tags on songs, and the line that clears them all at once */
+.new-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+.new-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 6px; color: var(--muted); font-size: .85rem; }
+.new-line button { border: 0; background: none; min-height: 32px; padding: 0 2px; color: var(--text); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }

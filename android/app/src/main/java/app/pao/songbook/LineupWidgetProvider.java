@@ -7,6 +7,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import org.json.JSONArray;
@@ -14,8 +16,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The home screen widget: the songs and keys of the coming Sunday's line up. The web app sends the text to show
- * (see LineupWidgetPlugin) whenever the line ups or songs change, and the widget just draws it.
+ * The home screen widget: the songs and keys of the coming Sunday's line up. The web app sends the text to show and
+ * the chosen look (see LineupWidgetPlugin). Every song is always shown: when the widget is made smaller the text and
+ * spacing shrink to fit, and when it is made bigger they grow.
  */
 public class LineupWidgetProvider extends AppWidgetProvider {
 
@@ -29,43 +32,101 @@ public class LineupWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        render(context, manager, ids);
+        for (int id : ids) {
+            renderOne(context, manager, id);
+        }
     }
 
-    /** Draw the saved line up on every widget. */
-    static void render(Context context, AppWidgetManager manager, int[] ids) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String json = prefs.getString(KEY, "");
-        for (int id : ids) {
-            manager.updateAppWidget(id, build(context, json));
-        }
+    /** Called when the person drags the widget to another size. */
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle newOptions) {
+        renderOne(context, manager, id);
     }
 
     static void refreshAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, LineupWidgetProvider.class));
-        if (ids.length > 0) {
-            render(context, manager, ids);
+        for (int id : ids) {
+            renderOne(context, manager, id);
         }
     }
 
-    private static RemoteViews build(Context context, String json) {
+    private static void renderOne(Context context, AppWidgetManager manager, int id) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String json = prefs.getString(KEY, "");
+        Bundle options = manager.getAppWidgetOptions(id);
+        int widthDp = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) : 250;
+        int heightDp = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180) : 180;
+        manager.updateAppWidget(id, build(context, json, widthDp, heightDp));
+    }
+
+    private static float clamp(float v, float lo, float hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    private static RemoteViews build(Context context, String json, int widthDp, int heightDp) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_lineup);
+        float density = context.getResources().getDisplayMetrics().density;
+
+        // the look chosen in the app's Settings: dark (default), light or glass
+        String look = "dark";
+        JSONObject data = null;
+        try {
+            data = new JSONObject(json);
+            look = data.optString("look", "dark");
+        } catch (JSONException e) {
+            data = null;
+        }
+        int background = R.drawable.widget_bg;
+        int primary = 0xFFFFFFFF;
+        int secondary = 0xFFB0B0B0;
+        if ("light".equals(look)) {
+            background = R.drawable.widget_bg_light;
+            primary = 0xFF111111;
+            secondary = 0xFF555555;
+        } else if ("glass".equals(look)) {
+            background = R.drawable.widget_bg_glass;
+            primary = 0xFFFFFFFF;
+            secondary = 0xFFE6E6E6;
+        }
+        views.setInt(R.id.widget_root, "setBackgroundResource", background);
+
+        // size: the text shrinks or grows so that every song always fits
+        int padDp = (int) clamp(Math.min(widthDp, heightDp) / 14f, 6f, 14f);
+        int pad = Math.round(padDp * density);
+        views.setViewPadding(R.id.widget_root, pad, pad, pad, pad);
+        float headDp = clamp(heightDp / 9f, 12f, 20f);
+        float rowDp = (heightDp - padDp * 2 - headDp - 4f) / 7f;
+        float rowSp = clamp((float) Math.floor(rowDp * 0.66f), 7f, 15f);
+        boolean wide = widthDp >= 200;
+
         // tapping the widget opens the app
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch != null) {
             PendingIntent pending = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             views.setOnClickPendingIntent(R.id.widget_root, pending);
         }
+
         for (int row : ROWS) {
             views.setViewVisibility(row, View.GONE);
         }
-        views.setViewVisibility(R.id.widget_more, View.GONE);
         views.setViewVisibility(R.id.widget_empty, View.GONE);
         views.setTextViewText(R.id.widget_date, "");
+        views.setTextColor(R.id.widget_date, primary);
+        views.setTextColor(R.id.widget_brand, secondary);
+        views.setTextColor(R.id.widget_empty, secondary);
+        views.setTextViewTextSize(R.id.widget_date, TypedValue.COMPLEX_UNIT_SP, clamp(rowSp + 2f, 8f, 17f));
+        views.setTextViewTextSize(R.id.widget_brand, TypedValue.COMPLEX_UNIT_SP, Math.max(7f, rowSp - 3f));
+        views.setViewVisibility(R.id.widget_brand, wide ? View.VISIBLE : View.GONE);
+        views.setTextViewTextSize(R.id.widget_empty, TypedValue.COMPLEX_UNIT_SP, rowSp);
+
+        if (data == null) {
+            views.setViewVisibility(R.id.widget_empty, View.VISIBLE);
+            return views;
+        }
         try {
-            JSONObject data = new JSONObject(json);
-            views.setTextViewText(R.id.widget_date, data.optString("date", ""));
+            String date = wide ? data.optString("date", "") : data.optString("dateShort", data.optString("date", ""));
+            views.setTextViewText(R.id.widget_date, date);
             JSONArray rows = data.optJSONArray("rows");
             int count = rows == null ? 0 : Math.min(rows.length(), ROWS.length);
             if (count == 0) {
@@ -77,11 +138,12 @@ public class LineupWidgetProvider extends AppWidgetProvider {
                 views.setTextViewText(SLOTS[i], r.optString("slot", ""));
                 views.setTextViewText(TITLES[i], r.optString("title", ""));
                 views.setTextViewText(KEYS[i], r.optString("key", ""));
-            }
-            String more = data.optString("more", "");
-            if (!more.isEmpty()) {
-                views.setTextViewText(R.id.widget_more, more);
-                views.setViewVisibility(R.id.widget_more, View.VISIBLE);
+                views.setTextColor(SLOTS[i], secondary);
+                views.setTextColor(TITLES[i], primary);
+                views.setTextColor(KEYS[i], secondary);
+                views.setTextViewTextSize(SLOTS[i], TypedValue.COMPLEX_UNIT_SP, rowSp);
+                views.setTextViewTextSize(TITLES[i], TypedValue.COMPLEX_UNIT_SP, rowSp);
+                views.setTextViewTextSize(KEYS[i], TypedValue.COMPLEX_UNIT_SP, rowSp);
             }
         } catch (JSONException e) {
             views.setViewVisibility(R.id.widget_empty, View.VISIBLE);

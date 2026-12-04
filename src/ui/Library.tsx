@@ -34,6 +34,8 @@ export function Library({
   onMenu,
   onUpdate,
   canEdit = true,
+  newIds = [],
+  onSeen,
 }: {
   songs: Song[];
   onOpen: (id: string) => void;
@@ -43,6 +45,9 @@ export function Library({
   onUpdate: (pack: Song[]) => Promise<UpdatePlan>;
   /** only the admin phone can add or delete songs when team updates are set up */
   canEdit?: boolean;
+  /** songs from the admin that have not been opened yet (they get a New tag) */
+  newIds?: string[];
+  onSeen?: (ids?: string[]) => void;
 }) {
   const team = useSongsTeam(songs, onUpdate);
   const [lang, setLangState] = useState<Language>(loadLang);
@@ -150,13 +155,13 @@ export function Library({
             }
           }}
           onClick={() => {
-            if (!canEdit || !hold.consumeClick()) { try { sessionStorage.setItem('pao:from', ''); } catch { /* ignore */ } onOpen(s.id); } // the press that opened the delete prompt must not also open the song
+            if (!canEdit || !hold.consumeClick()) { try { sessionStorage.setItem('pao:from', ''); } catch { /* ignore */ } onSeen?.([s.id]); onOpen(s.id); } // the press that opened the delete prompt must not also open the song
           }}
           aria-label={`${s.title || 'Untitled'}${s.artist ? `, ${s.artist}` : ''}.${canEdit ? ' Press and hold, or press Delete, to delete.' : ''}`}
         >
           <span class={`keybadge${s.key ? '' : ' none'}`}>{s.key ?? '–'}</span>
           <span>
-            <span class="t">{s.title || 'Untitled'}</span>
+            <span class="t">{s.title || 'Untitled'}{newIds.includes(s.id) && <span class="new-tag">New</span>}</span>
             {m ? <span class="a snip">{snippet(m)}</span> : <span class="a">{s.artist || 'No artist'}</span>}
           </span>
           <span class="chev"><Icon name="next" size={20} /></span>
@@ -264,6 +269,16 @@ export function Library({
           </div>
         )}
       </div>
+
+      {(() => {
+        const n = newIds.filter((id) => songs.some((x) => x.id === id)).length;
+        return n > 0 ? (
+          <p class="new-line" id="new-line">
+            <span>{n} new {n === 1 ? 'song' : 'songs'}</span>
+            <button type="button" id="mark-seen" onClick={() => onSeen?.()}>Mark all as seen</button>
+          </p>
+        ) : null;
+      })()}
 
       <div role="tabpanel" aria-labelledby={`tab-${lang}`}>
         {q && (

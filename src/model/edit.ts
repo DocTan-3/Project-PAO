@@ -182,7 +182,7 @@ export function repeatSection(song: Song, sectionId: string): Song {
   const src = song.sections[at]!;
   const copy: Section = {
     id: uid(),
-    label: src.label ? `${src.label} (repeat)` : '',
+    label: src.label,
     lines: src.lines.map((l) => ({ id: uid(), lyrics: l.lyrics, chords: l.chords.map((c) => ({ ...c, id: uid() })) })),
   };
   return touch({ ...song, sections: [...song.sections.slice(0, at + 1), copy, ...song.sections.slice(at + 1)] });
