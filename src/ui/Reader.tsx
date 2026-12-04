@@ -23,6 +23,8 @@ import { type SwipeDir, rememberDirection, takeDirection, useSwipeNav } from './
 export interface ReaderNav {
   /** the slot this song fills in a line up, e.g. "Worship 2" (shown above the title) */
   slot?: string;
+  /** the admin's note for how to get from one section to the next, for this song of a line up */
+  transition?: string;
   prev?: { title: string; go: () => void };
   next?: { title: string; go: () => void };
 }
@@ -42,11 +44,14 @@ export function Reader({
   onBack,
   onEdit,
   nav,
+  lastUsed,
 }: {
   song: Song;
   onBack: () => void;
   onEdit: () => void;
   nav?: ReaderNav;
+  /** admin only: when the song was last in a line up */
+  lastUsed?: { title: string; sub: string } | null;
 }) {
   const [view, setView] = useState<ViewSettings>(() => loadView(song.id));
   const [fontPx, setFontPx] = useState<number>(loadFontPx);
@@ -67,11 +72,42 @@ export function Reader({
   // which of Notes / Reference video / Chords is open under the Key row (closed every time a song opens)
   const [openSec, setOpenSec] = useState<'notes' | 'video' | 'chords' | null>(null);
   const toggleSec = (s: 'notes' | 'video' | 'chords') => setOpenSec((o) => (o === s ? null : s));
+  // the section on screen right now (its chip is marked) and jumping to a section
+  const [curSec, setCurSec] = useState<string | null>(null);
+  // a song always opens at its top, whatever the screen before it was scrolled to
+  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = (headRef.current?.getBoundingClientRect().bottom ?? 0) + 70;
+      let cur: string | null = null;
+      for (const sec of song.sections) {
+        const el = document.getElementById(`sec-${sec.id}`);
+        if (el && el.getBoundingClientRect().top <= line) cur = sec.id;
+      }
+      setCurSec(cur ?? song.sections[0]?.id ?? null);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [song.sections]);
 
   const auto = useAutoscroll({ speed, fontPx });
   const openSheet = (text: string) => {
     auto.stop();
     setSheet(text);
+  };
+
+  const jumpToSection = (id: string) => {
+    auto.stop();
+    document.getElementById(`sec-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -314,13 +350,33 @@ export function Reader({
         </div>
       )}
 
+      {song.sections.length >= 2 && (
+        <nav class="sec-chips" id="section-chips" aria-label="Jump to a section">
+          {song.sections.map((sec, i) => (
+            <button
+              type="button"
+              key={sec.id}
+              data-sec={sec.id}
+              class={`sec-chip${curSec === sec.id ? ' on' : ''}`}
+              aria-current={curSec === sec.id ? 'true' : undefined}
+              onClick={() => jumpToSection(sec.id)}
+            >
+              {sec.label.trim() || `Part ${i + 1}`}
+            </button>
+          ))}
+        </nav>
+      )}
+      {nav?.transition?.trim() && (
+        <p class="trans-note" id="transition-note">Transition - {nav.transition.trim()}</p>
+      )}
+
       <div class="reader-layout" ref={swipeRef}>
 
         <div class="reader-main">
           <div class="song" ref={bodyRef}>
             {width > 0 &&
               song.sections.map((sec) => (
-                <section key={sec.id}>
+                <section key={sec.id} id={`sec-${sec.id}`}>
                   {sec.label && <h2>{sec.label}</h2>}
                   {sec.lines.map((line) => {
                     const chords = line.chords.map((c) => ({ ...c, text: displayChord(c.text, song, view) }));
@@ -352,6 +408,13 @@ export function Reader({
           </div>
         </div>
       </div>
+
+      {lastUsed && (
+        <div class="lastused" id="last-used">
+          <b>{lastUsed.title}</b>
+          <span>{lastUsed.sub}</span>
+        </div>
+      )}
 
       {toast && <div class="toast" role="status">{toast}</div>}
       {sheet && (

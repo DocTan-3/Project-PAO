@@ -12,6 +12,8 @@ export interface SlotPeople {
   bass: string;
   drums: string;
   backup: string;
+  /** how to get from one section to the next, e.g. "Chorus to Bridge" */
+  transition: string;
 }
 export type PersonField = keyof SlotPeople;
 
@@ -22,6 +24,7 @@ export const PEOPLE_FIELDS: { key: PersonField; label: string }[] = [
   { key: 'bass', label: 'Bass' },
   { key: 'drums', label: 'Drums' },
   { key: 'backup', label: 'Backup singers' },
+  { key: 'transition', label: 'Transition' },
 ];
 /** The band: copied together from an earlier song. Backup singers are copied on their own. */
 export const MUSICIAN_FIELDS: PersonField[] = ['keys', 'guitar', 'bass', 'drums'];
@@ -126,7 +129,7 @@ export function lineupEntries(l: Lineup, songs: Song[]): LineupEntry[] {
 
 // ---- song leader, musicians, backup singers ----
 
-const blankPeople = (): SlotPeople => ({ leader: '', keys: '', guitar: '', bass: '', drums: '', backup: '' });
+const blankPeople = (): SlotPeople => ({ leader: '', keys: '', guitar: '', bass: '', drums: '', backup: '', transition: '' });
 
 /**
  * Praise 1 and 2 share one team, and so do Worship 1 and 2, so names are kept under the first song of each pair

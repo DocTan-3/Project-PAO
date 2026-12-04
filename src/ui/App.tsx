@@ -2,12 +2,16 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { BASIC_SAMPLES, KEEP_SONG_ID, demoSongs, tagalogDemoSongs } from '../model/demo';
 import { newSong } from '../model/edit';
 import { groupSongs, languageOf } from '../model/library';
+import { lastUsedDate, lastUsedLines } from '../model/lastUsed';
 import {
   type Lineup,
+  formatDate,
   lineupEntries,
   newLineup,
   nextSunday,
+  peopleOf,
   removeSongFromLineup,
+  todayISO,
 } from '../model/lineup';
 import { planUpdate } from '../model/pack';
 import { planLineupUpdate } from '../model/lineupShare';
@@ -16,6 +20,7 @@ import type { Language, Song } from '../model/types';
 import { Drawer, type Section } from './Drawer';
 import { Editor, type ExitTarget } from './Editor';
 import { ChordsPage } from './ChordsPage';
+import { CalendarPage } from './CalendarPage';
 import { FavoritesPage } from './FavoritesPage';
 import { Library } from './Library';
 import { LineupList } from './LineupList';
@@ -25,6 +30,10 @@ import { updatesAvailable } from '../admin/config';
 import { setLocalSource, startNoticeChecks } from '../admin/notice';
 import { useKeepAwakeSetting } from './keepAwake';
 import { Splash } from './verses';
+import { Guide } from './Guide';
+import { syncWidget } from '../widget';
+import { WhatsNew } from './WhatsNew';
+import { WHATS_NEW, lineupChangeLines, songChangeLines } from '../whatsnew';
 import { Reader, type ReaderNav } from './Reader';
 import { SettingsPage } from './SettingsPage';
 
@@ -36,6 +45,7 @@ type Route =
   | { kind: 'chords' }
   | { kind: 'settings' }
   | { kind: 'favorites' }
+  | { kind: 'calendar' }
   | { kind: 'lineup'; id: string }
   | { kind: 'set'; id: string; index: number }
   | { kind: 'song' | 'edit'; id: string };
@@ -48,6 +58,7 @@ function parseRoute(): Route {
   if (h === '#chords') return { kind: 'chords' };
   if (h === '#settings') return { kind: 'settings' };
   if (h === '#favorites') return { kind: 'favorites' };
+  if (h === '#calendar') return { kind: 'calendar' };
   let m = /^#lineup-([A-Za-z0-9-]+)$/.exec(h);
   if (m) return { kind: 'lineup', id: m[1]! };
   m = /^#set-([A-Za-z0-9-]+)-(\d+)$/.exec(h);
@@ -76,6 +87,8 @@ const openedFromFavorites = (): boolean => {
   }
 };
 
+const automatedBrowser = (): boolean => typeof navigator !== 'undefined' && navigator.webdriver === true;
+
 const go = (hash: string) => {
   location.hash = hash;
 };
@@ -87,6 +100,7 @@ export function App() {
     <>
       <AppInner />
       <Splash />
+      <Guide />
     </>
   );
 }
@@ -96,6 +110,10 @@ function AppInner() {
   const [lineups, setLineups] = useState<Lineup[]>([]);
   const [route, setRoute] = useState<Route>(parseRoute);
   const [menuOpen, setMenuOpen] = useState(false);
+  // the "What's New" card: after an app update, and after songs or line ups were updated from the admin
+  const [whatsNewCard, setWhatsNew] = useState<{ title: string; lines: string[] } | null>(null);
+  // automated browsers (the tests) do not get the card, so it never covers what they click; a test can ask for it
+  const whatsNew = whatsNewCard && (!automatedBrowser() || flag('pao:show-whatsnew') === '1') ? whatsNewCard : null;
   const [keepAwake, setKeepAwake] = useKeepAwakeSetting();
   const admin = useAdmin();
   /** Only the admin phone can create or change line ups when team updates are set up; everyone else views them. */
@@ -109,6 +127,13 @@ function AppInner() {
   }, []);
 
   useEffect(() => {
+    // phones that already had the app are not first-time users, so they skip the guide
+    const existing = !!flag('pao:seeded');
+    if (existing) flag('pao:guide-seen', '1');
+    const before = flag('pao:version');
+    const items = WHATS_NEW[__APP_VERSION__];
+    if (items && (before !== null ? before !== __APP_VERSION__ : existing)) setWhatsNew({ title: `What's new in ${__APP_VERSION__}`, lines: items });
+    flag('pao:version', __APP_VERSION__);
     setLocalSource(async () => ({ songs: await store.list(), lineups: await store.listLineups() }));
     startNoticeChecks();
     (async () => {
@@ -153,6 +178,11 @@ function AppInner() {
     return () => removeEventListener('hashchange', onHash);
   }, [refresh]);
 
+  // keep the home screen widget showing the coming line up
+  useEffect(() => {
+    if (songs) syncWidget(lineups, songs);
+  }, [songs, lineups]);
+
   if (!songs) return <p class="muted center">Loading…</p>;
 
   const saveLineup = async (l: Lineup) => {
@@ -173,6 +203,9 @@ function AppInner() {
   /** The team's published songs arrived: refresh the team's songs; the person's own songs are never touched. */
   const updateFromTeam = async (pack: Song[]) => {
     const plan = planUpdate(songs, pack);
+    const addedNames = plan.puts.filter((p) => !songs.some((x) => x.id === p.id)).map((p) => p.title);
+    const lines = songChangeLines(addedNames, plan.updated, plan.removed);
+    if (lines.length > 0) setWhatsNew({ title: "What's New", lines });
     for (const s of plan.puts) await store.put(s);
     for (const id of plan.removes) await store.delete(id);
     if (plan.removes.length > 0) {
@@ -188,6 +221,9 @@ function AppInner() {
   /** The admin's published line ups arrived: this phone's line ups become the same as the admin's. */
   const updateLineupsFromTeam = async (pack: Lineup[]) => {
     const plan = planLineupUpdate(lineups, pack);
+    const addedDates = plan.puts.filter((p) => !lineups.some((x) => x.id === p.id)).map((p) => formatDate(p.date, { weekday: 'long', month: 'long', day: 'numeric' }));
+    const lines = lineupChangeLines(addedDates, plan.updated, plan.removed);
+    if (lines.length > 0) setWhatsNew({ title: "What's New", lines });
     for (const l of plan.puts) await store.putLineup(l);
     for (const id of plan.removes) await store.deleteLineup(id);
     await refresh();
@@ -208,6 +244,13 @@ function AppInner() {
       onClose={() => setMenuOpen(false)}
     />
   );
+
+  /** admin only: the "Last used" box under a song */
+  const lastUsedFor = (songId: string) => {
+    if (!canEditSongs) return undefined;
+    const today = todayISO();
+    return lastUsedLines(lastUsedDate(songId, lineups, today), today);
+  };
 
   const screen = () => {
   // ---- editor ----
@@ -242,6 +285,7 @@ function AppInner() {
           key={song.id}
           song={song}
           nav={nav}
+          lastUsed={lastUsedFor(song.id)}
           onBack={() => go(openedFromFavorites() ? '#favorites' : '')}
           onEdit={() => go(`#edit-${song.id}`)}
         />
@@ -260,6 +304,7 @@ function AppInner() {
       const next = entries[at + 1];
       const nav: ReaderNav = {
         slot: entry.label,
+        transition: peopleOf(lineup, entry.key).transition,
         prev: prev && { title: prev.song.title, go: () => swap(`#set-${lineup.id}-${at - 1}`) },
         next: next && { title: next.song.title, go: () => swap(`#set-${lineup.id}-${at + 1}`) },
       };
@@ -268,6 +313,7 @@ function AppInner() {
           key={`set-${lineup.id}-${at}`}
           song={entry.song}
           nav={nav}
+          lastUsed={lastUsedFor(entry.song.id)}
           onBack={() => swap(`#lineup-${lineup.id}`)}
           onEdit={() => go(`#edit-${entry.song.id}`)}
         />
@@ -314,11 +360,25 @@ function AppInner() {
   }
 
   // ---- chords and settings ----
-  if (route.kind === 'chords' || route.kind === 'settings' || route.kind === 'favorites') {
+  if (route.kind === 'chords' || route.kind === 'settings' || route.kind === 'favorites' || route.kind === 'calendar') {
     return (
       <>
         {route.kind === 'chords' ? (
           <ChordsPage onMenu={() => setMenuOpen(true)} />
+        ) : route.kind === 'calendar' ? (
+          <CalendarPage
+            lineups={lineups}
+            songs={songs}
+            canEdit={canEditLineups}
+            onMenu={() => setMenuOpen(true)}
+            onOpen={(id) => go(`#lineup-${id}`)}
+            onCreate={async (date) => {
+              const l = newLineup(date);
+              await store.putLineup(l);
+              await refresh();
+              go(`#lineup-${l.id}`);
+            }}
+          />
         ) : route.kind === 'favorites' ? (
           <FavoritesPage songs={songs} onMenu={() => setMenuOpen(true)} onOpen={(id) => { try { sessionStorage.setItem('pao:from', 'favorites'); } catch { /* ignore */ } go(`#song-${id}`); }} />
         ) : (
@@ -379,8 +439,11 @@ function AppInner() {
 
   // every change of screen fades in and rises a little; swiping between songs keeps the same key, so it does not repeat
   return (
-    <div class="screen" key={route.kind}>
-      {screen()}
-    </div>
+    <>
+      <div class="screen" key={route.kind}>
+        {screen()}
+      </div>
+      {whatsNew && <WhatsNew title={whatsNew.title} lines={whatsNew.lines} onClose={() => setWhatsNew(null)} />}
+    </>
   );
 }

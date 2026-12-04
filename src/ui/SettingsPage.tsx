@@ -25,6 +25,7 @@ import {
   swatchOf,
 } from './appearance';
 import { Icon } from './icons';
+import { showGuideAgain } from './Guide';
 import { VERSES, Verse } from './verses';
 import { ThemeToggle } from './theme';
 
@@ -201,6 +202,11 @@ export function SettingsPage({ onMenu }: { onMenu: () => void }) {
             <span class="pv-seg"><b>G</b><span>Glory</span></span>
           </p>
         </div>
+      </section>
+
+      <section class="set-sec" aria-labelledby="set-help">
+        <h2 id="set-help">Help</h2>
+        <button class="btn" id="show-guide" onClick={showGuideAgain}>Show the guide again</button>
       </section>
 
       {adminAvailable && (

@@ -175,6 +175,19 @@ export function addLineToSection(song: Song, sectionId: string): { song: Song; l
   };
 }
 
+/** A copy of a section (lyrics and chords) placed right after it, so a repeated verse or chorus does not need retyping. */
+export function repeatSection(song: Song, sectionId: string): Song {
+  const at = song.sections.findIndex((s) => s.id === sectionId);
+  if (at < 0) return song;
+  const src = song.sections[at]!;
+  const copy: Section = {
+    id: uid(),
+    label: src.label ? `${src.label} (repeat)` : '',
+    lines: src.lines.map((l) => ({ id: uid(), lyrics: l.lyrics, chords: l.chords.map((c) => ({ ...c, id: uid() })) })),
+  };
+  return touch({ ...song, sections: [...song.sections.slice(0, at + 1), copy, ...song.sections.slice(at + 1)] });
+}
+
 export function addSection(song: Song, label: string): Song {
   return touch({ ...song, sections: [...song.sections, mkSection(label, mkLine(''))] });
 }

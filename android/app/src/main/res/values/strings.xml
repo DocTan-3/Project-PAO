@@ -4,4 +4,6 @@
     <string name="title_activity_main">BPCG - PAW</string>
     <string name="package_name">app.pao.songbook</string>
     <string name="custom_url_scheme">app.pao.songbook</string>
+    <string name="widget_description">The songs and keys for this Sunday</string>
+    <string name="widget_empty">No line up yet. Open the app and tap Update.</string>
 </resources>

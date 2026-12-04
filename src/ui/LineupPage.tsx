@@ -71,13 +71,13 @@ function People({ lineup, slot, pair, readOnly, onChange }: { lineup: Lineup; sl
         type="text"
         value={p[key.key]}
         maxLength={80}
-        placeholder="Type a name"
+        placeholder={key.key === 'transition' ? 'For example: Chorus to Bridge' : 'Type a name'}
         autocomplete="off"
         onInput={(e) => onChange(setPerson(lineup, slot, key.key, (e.currentTarget as HTMLInputElement).value))}
       />
     </div>
   );
-  const [leader, keys, guitar, bass, drums, backup] = PEOPLE_FIELDS;
+  const [leader, keys, guitar, bass, drums, backup, transition] = PEOPLE_FIELDS;
   return (
     <div class="people" id={`people-${slot}`}>
       {pair && <h3 class="people-title">{pair} team (both songs)</h3>}
@@ -86,6 +86,7 @@ function People({ lineup, slot, pair, readOnly, onChange }: { lineup: Lineup; sl
       {[keys!, guitar!, bass!, drums!].map((f) => field(f))}
       {copyBtn('backup', 'Backup singers')}
       {field(backup!, true)}
+      {field(transition!, true)}
     </div>
   );
 }

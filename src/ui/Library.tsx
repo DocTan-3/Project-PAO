@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { CATEGORIES, LANGUAGES, countByLanguage, groupSongs, isCategory } from '../model/library';
+import { CATEGORIES, LANGUAGES, countByLanguage, groupSongs, isCategory, languageOf } from '../model/library';
+import { type LyricMatch, lyricMatch } from '../model/lyricSearch';
 import type { Category, Language, Song } from '../model/types';
 import type { UpdatePlan } from '../model/pack';
 import { Icon } from './icons';
@@ -76,15 +77,25 @@ export function Library({
   };
 
   const q = query.trim().toLowerCase();
-  const filtered = useMemo(
+  const catOk = (s: Song) => !category || s.category === category;
+  const inTitle = (s: Song) => `${s.title} ${s.artist}`.toLowerCase().includes(q);
+  // songs whose title or artist match, and (for someone who forgot the title) songs whose lyrics match
+  const titleSongs = useMemo(() => songs.filter((s) => (!q || inTitle(s)) && catOk(s)), [songs, q, category]);
+  const lyricHits = useMemo(
     () =>
-      songs.filter(
-        (s) => (!q || `${s.title} ${s.artist}`.toLowerCase().includes(q)) && (!category || s.category === category),
-      ),
+      q.length >= 2
+        ? songs.filter((s) => catOk(s) && !inTitle(s)).flatMap((s) => {
+            const m = lyricMatch(s, query);
+            return m ? [{ song: s, m }] : [];
+          })
+        : [],
     [songs, q, category],
   );
-  const counts = countByLanguage(filtered);
-  const groups = useMemo(() => groupSongs(filtered, lang), [filtered, lang]);
+  const counts = countByLanguage([...titleSongs, ...lyricHits.map((h) => h.song)]);
+  const groups = useMemo(() => groupSongs(titleSongs, lang), [titleSongs, lang]);
+  const titleInLang = groups.flatMap((g) => g.songs);
+  const lyricInLang = lyricHits.filter((h) => languageOf(h.song) === lang);
+  const nothing = groups.length === 0 && lyricInLang.length === 0;
   const langLabel = LANGUAGES.find((l) => l.id === lang)!.label;
   const other = LANGUAGES.find((l) => l.id !== lang)!;
   const showRail = groups.length >= 2;
@@ -102,6 +113,57 @@ export function Library({
     set();
     return () => ro.disconnect();
   }, []);
+
+  /** where the matching words are, shown under the title: "Verse 1 · …how sweet the sound" */
+  const snippet = (m: LyricMatch) => {
+    const from = Math.max(0, m.start - 24);
+    const to = Math.min(m.line.length, m.end + 40);
+    const hit = m.end > m.start;
+    return (
+      <>
+        {m.section ? `${m.section} · ` : ''}
+        {from > 0 ? '…' : ''}
+        {hit ? m.line.slice(from, m.start) : m.line.slice(0, 64)}
+        {hit && <mark>{m.line.slice(m.start, m.end)}</mark>}
+        {hit ? m.line.slice(m.end, to) : ''}
+        {hit && to < m.line.length ? '…' : ''}
+      </>
+    );
+  };
+
+  const card = (s: Song, m?: LyricMatch) => (
+    <li key={s.id} class="lib-item">
+      {confirmId === s.id ? (
+        <div class="confirm" role="alertdialog" aria-label={`Delete ${s.title || 'Untitled'}?`}>
+          <span>Delete “{s.title || 'Untitled'}” for good?</span>
+          <button class="btn danger" onClick={() => { setConfirmId(null); onDelete(s.id); }}>Delete</button>
+          <button class="btn" onClick={() => setConfirmId(null)}>Keep it</button>
+        </div>
+      ) : (
+        <button
+          class={`song-card${hold.pressing === s.id ? ' pressing' : ''}`}
+          {...(canEdit ? hold.bind(s.id) : {})}
+          onKeyDown={(e) => {
+            if (canEdit && (e.key === 'Delete' || e.key === 'Backspace')) {
+              e.preventDefault();
+              setConfirmId(s.id);
+            }
+          }}
+          onClick={() => {
+            if (!canEdit || !hold.consumeClick()) { try { sessionStorage.setItem('pao:from', ''); } catch { /* ignore */ } onOpen(s.id); } // the press that opened the delete prompt must not also open the song
+          }}
+          aria-label={`${s.title || 'Untitled'}${s.artist ? `, ${s.artist}` : ''}.${canEdit ? ' Press and hold, or press Delete, to delete.' : ''}`}
+        >
+          <span class={`keybadge${s.key ? '' : ' none'}`}>{s.key ?? '–'}</span>
+          <span>
+            <span class="t">{s.title || 'Untitled'}</span>
+            {m ? <span class="a snip">{snippet(m)}</span> : <span class="a">{s.artist || 'No artist'}</span>}
+          </span>
+          <span class="chev"><Icon name="next" size={20} /></span>
+        </button>
+      )}
+    </li>
+  );
 
   return (
     <main class={`library${showRail ? ' has-rail' : ''}`} ref={rootRef}>
@@ -154,7 +216,7 @@ export function Library({
       <SongsStatus team={team} />
       <Verse id="songs-verse" text={VERSES.songs} />
 
-      {groups.length === 0 && (
+      {nothing && (
         <div class="empty" role="tabpanel">
           {q || category ? (
             <>
@@ -204,46 +266,26 @@ export function Library({
       </div>
 
       <div role="tabpanel" aria-labelledby={`tab-${lang}`}>
-        {groups.map((g) => (
+        {q && (
+          <>
+            <h2 class="group-title" id="title-matches">
+              Title and artist <span class="letter-count">{titleInLang.length}</span>
+            </h2>
+            {titleInLang.length > 0 ? <ul class="lib-list">{titleInLang.map((s) => card(s))}</ul> : <p class="section-empty">No matches</p>}
+            <h2 class="group-title" id="lyric-matches">
+              In the lyrics <span class="letter-count">{lyricInLang.length}</span>
+            </h2>
+            {lyricInLang.length > 0 ? <ul class="lib-list">{lyricInLang.map((h) => card(h.song, h.m))}</ul> : <p class="section-empty">No matches</p>}
+          </>
+        )}
+        {!q && groups.map((g) => (
           <section class="letter-group" key={g.letter}>
             <h2 class="letter-head" id={`letter-${lang}-${g.letter}`}>
               <span class="letter">{g.letter}</span>
               <span class="letter-count">{g.songs.length}</span>
             </h2>
             <ul class="lib-list">
-              {g.songs.map((s) => (
-                <li key={s.id} class="lib-item">
-                  {confirmId === s.id ? (
-                    <div class="confirm" role="alertdialog" aria-label={`Delete ${s.title || 'Untitled'}?`}>
-                      <span>Delete “{s.title || 'Untitled'}” for good?</span>
-                      <button class="btn danger" onClick={() => { setConfirmId(null); onDelete(s.id); }}>Delete</button>
-                      <button class="btn" onClick={() => setConfirmId(null)}>Keep it</button>
-                    </div>
-                  ) : (
-                    <button
-                      class={`song-card${hold.pressing === s.id ? ' pressing' : ''}`}
-                      {...(canEdit ? hold.bind(s.id) : {})}
-                      onKeyDown={(e) => {
-                        if (canEdit && (e.key === 'Delete' || e.key === 'Backspace')) {
-                          e.preventDefault();
-                          setConfirmId(s.id);
-                        }
-                      }}
-                      onClick={() => {
-                        if (!canEdit || !hold.consumeClick()) { try { sessionStorage.setItem('pao:from', ''); } catch { /* ignore */ } onOpen(s.id); } // the press that opened the delete prompt must not also open the song
-                      }}
-                      aria-label={`${s.title || 'Untitled'}${s.artist ? `, ${s.artist}` : ''}.${canEdit ? ' Press and hold, or press Delete, to delete.' : ''}`}
-                    >
-                      <span class={`keybadge${s.key ? '' : ' none'}`}>{s.key ?? '–'}</span>
-                      <span>
-                        <span class="t">{s.title || 'Untitled'}</span>
-                        <span class="a">{s.artist || 'No artist'}</span>
-                      </span>
-                      <span class="chev"><Icon name="next" size={20} /></span>
-                    </button>
-                  )}
-                </li>
-              ))}
+              {g.songs.map((s) => card(s))}
             </ul>
           </section>
         ))}

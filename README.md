@@ -84,3 +84,12 @@ After changing the logo in `assets/`, run `npm run assets` to regenerate the ico
 - Each build gets a higher version number (the workflow run number), and a tagged release is named after its tag.
 - The screen stays on while a song is open (switch in the reader and in the menu).
 - The Android back button closes an open panel first, then steps back, and only exits from the song list.
+
+## What is in the app (0.7.0)
+
+- **Calendar** (menu): a month grid with a dot on days that have a line up. Everyone can look; the admin can add a line up on a coming day.
+- **Search the lyrics**: type words from a song on the Songs screen; matches are shown under "In the lyrics".
+- **Song sections**: Pre-Chorus, Repeat this section (copies lyrics and chords), and section buttons in the reader to jump to Verse, Chorus, Bridge.
+- **Line ups**: each team block ends with an editable *Transition* note (for example "Chorus to Bridge"), shown above the lyrics when the song is opened from the line up. The admin also sees *Last used* under each song.
+- **Home screen widget**: add "BPCG - PAW" from the widget list; it shows the coming line up with songs and keys.
+- **Guide and What's New**: a short tour the first time the app opens (Settings, Help, shows it again), and a card after an update that says what was added.
