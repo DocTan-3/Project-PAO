@@ -1134,3 +1134,9 @@ a.btn { text-decoration: none; }
 /* the verse sits lower on Favorites, Chords and Settings */
 .favorites .verse, .chords-page .verse, .settings-page .verse { margin-top: 30px; }
 .favorites .empty .verse { margin-top: 26px; }
+
+/* the Chords box stays as wide as the screen; only its row of cards scrolls sideways, never the page */
+.sec-panel { grid-template-columns: minmax(0, 1fr); }
+.sec-panel > *, .sec-panel .cpanel { min-width: 0; max-width: 100%; }
+.cpanel-row { overscroll-behavior-x: contain; }
+.reader { overflow-x: clip; }
