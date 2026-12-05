@@ -190,7 +190,6 @@ export function useLineupsTeam(
     try {
       const parsed = parseLineupsFile(await fetchFileText(LINEUPS_FILE));
       if (!parsed.ok) setNote({ ok: false, text: parsed.error });
-      else if (parsed.lineups.length === 0) setNote({ ok: false, text: 'The admin has not added any line ups yet.' });
       else {
         const plan = await onUpdate(parsed.lineups);
         markLineupsUpdated();
@@ -233,7 +232,7 @@ export type LineupsTeam = ReturnType<typeof useLineupsTeam>;
 export function LineupPills({ team, canEdit }: { team: LineupsTeam; canEdit: boolean }) {
   if (canEdit) {
     return updatesAvailable ? (
-      <button class="btn update-bar primary" id="publish-lineups-btn" onClick={team.publish} disabled={team.busy || team.lineups.length === 0} aria-label="Update line ups for everyone">
+      <button class="btn update-bar primary" id="publish-lineups-btn" onClick={team.publish} disabled={team.busy} aria-label="Update line ups for everyone">
         <Icon name="upload" size={18} />
         <span class="lbl">{team.busy ? 'Updating…' : 'Update'}</span>
       </button>

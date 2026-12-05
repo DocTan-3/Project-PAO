@@ -54,7 +54,8 @@ export async function checkForUpdates(force = false): Promise<void> {
     const s = songs ? parseSongsFile(songs) : null;
     const l = lineups ? parseLineupsFile(lineups) : null;
     const newSongs = !!s && s.ok && s.songs.length > 0 && packSignature(s.songs) !== seenSignature('songs');
-    const newLineups = !!l && l.ok && l.lineups.length > 0 && packSignature(l.lineups) !== seenSignature('lineups');
+    // an empty list is news too when this phone had already seen a published one (the admin removed every line up)
+    const newLineups = !!l && l.ok && packSignature(l.lineups) !== seenSignature('lineups') && (l.lineups.length > 0 || seenSignature('lineups') !== null);
     let songsCount = 0;
     let lineupsCount = 0;
     try {
