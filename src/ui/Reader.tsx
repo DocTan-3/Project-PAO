@@ -10,7 +10,7 @@ import { toggleFavorite } from '../model/favorites';
 import { useFavorites } from './favorites';
 import { ChordSheet } from './ChordSheet';
 import { loadInstrument, saveInstrument } from './ChordView';
-import { loadFontPx, saveFontPx, useFontsReady } from './font';
+import { loadSongPx, saveSongPx, useFontsReady } from './font';
 import { songFamily } from './appearance';
 import { Icon } from './icons';
 import { useKeepAwakeSetting, useScreenAwake } from './keepAwake';
@@ -54,7 +54,7 @@ export function Reader({
   lastUsed?: { title: string; sub: string } | null;
 }) {
   const [view, setView] = useState<ViewSettings>(() => loadView(song.id));
-  const [fontPx, setFontPx] = useState<number>(loadFontPx);
+  const [fontPx, setFontPx] = useState<number>(loadSongPx);
   const [speed, setSpeed] = useState<number>(loadSpeed);
   const [instrument, setInstrument] = useState<Instrument>(loadInstrument);
   const [sheet, setSheet] = useState<string | null>(null);
@@ -133,7 +133,7 @@ export function Reader({
       /* ignore */
     }
   }, [view, song.id]);
-  useEffect(() => saveFontPx(fontPx), [fontPx]);
+  useEffect(() => saveSongPx(fontPx), [fontPx]);
   useEffect(() => saveSpeed(speed), [speed]);
   useEffect(() => saveInstrument(instrument), [instrument]);
 

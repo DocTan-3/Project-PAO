@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { songFamily } from './appearance';
 
-export { loadFontPx, saveFontPx } from './appearance';
+export { loadFontPx, loadSongPx, saveFontPx, saveSongPx } from './appearance';
 
 /** True once the song font's faces are loaded, so canvas measurements match the rendered text. */
 export function useFontsReady(): boolean {

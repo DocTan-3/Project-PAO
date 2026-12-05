@@ -167,13 +167,38 @@ export function loadFontPx(): number {
   }
   return FONT_DEFAULT;
 }
+/** The size chosen in Settings: it scales the whole app, and the songs follow it (a size set inside a song is dropped). */
 export function saveFontPx(n: number): void {
   try {
     localStorage.setItem('pao:font', String(n));
+    localStorage.removeItem(SONG_KEY);
   } catch {
     /* ignore */
   }
   applyTextSize(n);
+}
+
+// ---- song text size: the size button inside a song changes only the song text, never the rest of the app ----
+
+const SONG_KEY = 'pao:songfont';
+
+/** The size of the song text: its own size if one was set inside a song, otherwise the Settings size. */
+export function loadSongPx(): number {
+  try {
+    const n = Number(localStorage.getItem(SONG_KEY));
+    if (n >= FONT_MIN && n <= FONT_MAX) return n;
+  } catch {
+    /* storage unavailable */
+  }
+  return loadFontPx();
+}
+export function saveSongPx(n: number): void {
+  try {
+    if (n === loadFontPx()) localStorage.removeItem(SONG_KEY);
+    else localStorage.setItem(SONG_KEY, String(n));
+  } catch {
+    /* ignore */
+  }
 }
 
 /**

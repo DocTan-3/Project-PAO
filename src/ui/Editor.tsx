@@ -24,7 +24,7 @@ import { CATEGORIES, LANGUAGES, languageOf } from '../model/library';
 import { applyTranspose, songKeyOf } from '../model/view';
 import { formatNote, parseChord } from '../theory';
 import { ChordToolbar } from './ChordToolbar';
-import { loadFontPx, saveFontPx, useFontsReady } from './font';
+import { loadSongPx, saveSongPx, useFontsReady } from './font';
 import { Icon } from './icons';
 import { LineEditor } from './LineEditor';
 
@@ -65,13 +65,13 @@ export function Editor({
   const [pending, setPending] = useState<{ lineId: string; at: number } | null>(null);
   const [pendingText, setPendingText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [fontPx, setFontPx] = useState(loadFontPx);
+  const [fontPx, setFontPx] = useState(loadSongPx);
   const fontsReady = useFontsReady();
   const inputs = useRef(new Map<string, HTMLInputElement>());
   const pendingFocus = useRef<{ id: string; caret: number } | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => saveFontPx(fontPx), [fontPx]);
+  useEffect(() => saveSongPx(fontPx), [fontPx]);
   // Escape (and the Android back button) puts the chord toolbar away
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

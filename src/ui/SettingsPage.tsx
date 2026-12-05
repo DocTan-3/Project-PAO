@@ -25,6 +25,7 @@ import {
   swatchOf,
 } from './appearance';
 import { Icon } from './icons';
+import { SizeSlider } from './SizeSlider';
 import { showGuideAgain } from './Guide';
 import { WIDGET_LOOKS, loadWidgetLook, setWidgetLook, type WidgetLook } from '../widget';
 import { VERSES, Verse } from './verses';
@@ -185,15 +186,7 @@ export function SettingsPage({ onMenu }: { onMenu: () => void }) {
         <p class="set-hint">Applies to the whole app, not just the songs.</p>
         <div class="size-row">
           <button class="btn" onClick={() => setSize(px - 2)} disabled={px <= FONT_MIN} aria-label="Smaller text">A−</button>
-          <input
-            type="range"
-            min={FONT_MIN}
-            max={FONT_MAX}
-            step={2}
-            value={px}
-            onInput={(e) => setSize(Number((e.currentTarget as HTMLInputElement).value))}
-            aria-label="Song text size"
-          />
+          <SizeSlider value={px} min={FONT_MIN} max={FONT_MAX} step={2} label="Text size" onChange={setSize} />
           <button class="btn" onClick={() => setSize(px + 2)} disabled={px >= FONT_MAX} aria-label="Larger text">A+</button>
           <output class="size-val">{px}</output>
         </div>
