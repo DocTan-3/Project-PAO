@@ -928,7 +928,8 @@ body::after { content: ""; position: fixed; inset: auto 0 0; height: var(--sai-b
 .font-card .theme-check { top: 50%; transform: translateY(-50%); right: 14px; }
 .set-hint { margin: -4px 0 10px; color: var(--muted); font-size: .85rem; }
 .size-row { display: flex; align-items: center; gap: 10px; }
-.size-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 44px; }
+/* touch-action: a swipe up or down that starts on the slider scrolls the page instead of moving the slider */
+.size-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 44px; touch-action: pan-y; }
 .size-val { min-width: 2ch; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .preview { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-family: var(--song-font); font-size: var(--fs); line-height: 1.45; overflow-x: auto; }
 .pv-line { margin: 0; white-space: nowrap; }

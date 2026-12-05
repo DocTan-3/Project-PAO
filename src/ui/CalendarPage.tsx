@@ -4,6 +4,7 @@ import { type Lineup, formatDate, groupLineups, lineupEntries, progressLabel, to
 import type { Song } from '../model/types';
 import { Icon } from './icons';
 import { ThemeToggle } from './theme';
+import { VERSES, Verse } from './verses';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -51,6 +52,8 @@ export function CalendarPage({
           <div class="lib-actions"><ThemeToggle /></div>
         </div>
       </div>
+
+      <Verse id="calendar-verse" text={VERSES.calendar} />
 
       <div class="cal-head">
         <button class="btn icon ghost" id="cal-prev" onClick={() => go(-1)} aria-label="Previous month"><Icon name="back" /></button>

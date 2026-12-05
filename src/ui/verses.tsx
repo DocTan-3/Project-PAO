@@ -7,7 +7,8 @@ export const VERSES = {
   lineups: '1 Peter 4:10 - Each of you should use whatever gift you have received to serve others, as faithful stewards of God’s grace in its various forms.',
   favorites: 'John 15:16 - You did not choose Me, but I chose you and appointed you so that you might go and bear fruit—fruit that will last. Then the Father will give you whatever you ask in My name.',
   chords: 'Colossians 3:23 - Whatever you do, work at it with all your heart, as working for the Lord, not for human masters.',
-  settings: 'Psalms 34:3 - Glorify the Lord with me; let us exalt His name forever.',
+  calendar: 'Proverbs 16:3 - Commit to the Lord whatever you do, and He will establish your plans.',
+  settings:'Psalms 34:3 - Glorify the Lord with me; let us exalt His name forever.',
 } as const;
 
 /**
