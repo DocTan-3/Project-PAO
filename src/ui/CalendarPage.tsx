@@ -107,7 +107,7 @@ export function CalendarPage({
                   <p key={r.key} class="cal-row">
                     <span class="cal-slot">{slotLabel(r.key)}</span>
                     <span class={`cal-title${r.song ? '' : ' empty'}`}>{r.song ? r.song.title || 'Untitled' : '—'}</span>
-                    {r.song?.key && <span class="cal-key">{r.song.key}</span>}
+                    <span class="cal-key">{r.song?.key ?? ''}</span>
                   </p>
                 ))}
                 <button class="btn" id="cal-open" onClick={() => onOpen(l.id)}>
