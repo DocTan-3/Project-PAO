@@ -10,5 +10,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BarColorPlugin.class);
         registerPlugin(LineupWidgetPlugin.class);
         super.onCreate(savedInstanceState);
+        // no pinch zoom anywhere in the app (the font size is changed in Settings)
+        android.webkit.WebSettings settings = getBridge().getWebView().getSettings();
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
     }
 }

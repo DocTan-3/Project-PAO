@@ -1,7 +1,16 @@
 package app.pao.songbook;
 
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import android.os.Build;
 import android.view.Window;
 import androidx.core.graphics.ColorUtils;
@@ -22,6 +31,54 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "BarColor")
 public class BarColorPlugin extends Plugin {
+
+    private static final int NAV_DARK = 0xFF1B1B1B;
+
+    /**
+     * The window background: the app colour everywhere except the strip behind the navigation bar, which is drawn in the
+     * bar's own colour. This also works on Android versions that ignore setNavigationBarColor.
+     */
+    private static class BarsBackground extends Drawable {
+        private final int top;
+        private final int bottom;
+        private final Paint paint = new Paint();
+
+        BarsBackground(int top, int bottom) {
+            this.top = top;
+            this.bottom = bottom;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect r = getBounds();
+            paint.setColor(top);
+            canvas.drawRect(r, paint);
+            int navHeight = 0;
+            if (view != null) {
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+                if (insets != null) {
+                    navHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+                }
+            }
+            if (navHeight > 0) {
+                paint.setColor(bottom);
+                canvas.drawRect(r.left, r.bottom - navHeight, r.right, r.bottom, paint);
+            }
+        }
+
+        View view;
+
+        @Override
+        public void setAlpha(int alpha) {}
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {}
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
+        }
+    }
 
     private int lastColor = 0;
     private boolean hasColor = false;
@@ -50,14 +107,18 @@ public class BarColorPlugin extends Plugin {
 
     private void apply(int color) {
         Window window = getActivity().getWindow();
-        window.getDecorView().setBackgroundColor(color);
-        window.setStatusBarColor(color);
-        window.setNavigationBarColor(color);
-        // dark icons on a light background, light icons on a dark one, whatever the phone's own setting is
         boolean lightBackground = ColorUtils.calculateLuminance(color) > 0.5;
+        // the bottom bar is always dark with light icons, so the buttons are clearly visible on any palette
+        int navColor = lightBackground ? NAV_DARK : color;
+        BarsBackground background = new BarsBackground(color, navColor);
+        background.view = window.getDecorView();
+        window.getDecorView().setBackground(background);
+        window.setStatusBarColor(color);
+        window.setNavigationBarColor(navColor);
+        // dark status icons on a light background, light icons on a dark one, whatever the phone's own setting is
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
         controller.setAppearanceLightStatusBars(lightBackground);
-        controller.setAppearanceLightNavigationBars(lightBackground);
+        controller.setAppearanceLightNavigationBars(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // stop the phone from adding its own grey scrim behind the bars
             window.setStatusBarContrastEnforced(false);
