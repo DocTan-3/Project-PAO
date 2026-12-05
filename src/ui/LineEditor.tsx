@@ -9,6 +9,7 @@ import { makeMeasure } from './measure';
 const PAD = 12; // left padding of the lyric input, in px
 const CHIP_H = 30;
 const CHIP_PAD = 18; // horizontal chip padding total
+const CHIP_INSET = 9; // border + padding to the left of a chip's first letter
 
 export interface LineEditorProps {
   line: Line;
@@ -33,7 +34,7 @@ interface Chip {
   id: string;
   text: string;
   x: number;
-  ax: number; // where the chord is anchored in the lyric; the chip is centred on it
+  ax: number; // where the chord is anchored in the lyric; the chord letter starts here
   w: number;
   level: number;
   at: number;
@@ -60,7 +61,7 @@ export function LineEditor(p: LineEditorProps) {
     for (const { c } of ordered) {
       const w = measureChord(c.text || '?') + CHIP_PAD;
       const ax = chordOnlyLine ? seqX : PAD + measure(line.lyrics.slice(0, c.at));
-      const x = chordOnlyLine ? ax : Math.max(0, ax - w / 2);
+      const x = chordOnlyLine ? ax : ax - CHIP_INSET; // the chord's first letter starts at its anchor, exactly as in the reader
       let level = ends.findIndex((end) => x >= end);
       if (chordOnlyLine || level < 0) level = chordOnlyLine ? 0 : ends.length;
       ends[level] = x + w + 2;
@@ -73,9 +74,9 @@ export function LineEditor(p: LineEditorProps) {
   const textW = measure(line.lyrics);
   const seqW = chips.reduce((m, c) => Math.max(m, c.x + c.w), 0);
   const ghostText = p.pending?.text || '?';
-  const ghostW = p.pending ? measureChord(ghostText) + CHIP_PAD + 2 : 0; // + the thicker dashed border
+  const ghostW = p.pending ? measureChord(ghostText) + CHIP_PAD + 2 : 0;
   const ghostAnchor = p.pending ? (chordOnlyLine ? seqEnd : PAD + measure(line.lyrics.slice(0, p.pending.at))) : 0;
-  const ghostX = chordOnlyLine ? ghostAnchor : Math.max(0, ghostAnchor - ghostW / 2);
+  const ghostX = chordOnlyLine ? ghostAnchor : ghostAnchor - CHIP_INSET - 1; // + the thicker dashed border
   const innerW = Math.max(textW, seqW, ghostX + ghostW) + PAD * 2 + 80;
 
   const xFromPointer = (clientX: number) => clientX - stripRef.current!.getBoundingClientRect().left - PAD;
