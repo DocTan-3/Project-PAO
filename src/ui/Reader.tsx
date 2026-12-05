@@ -134,18 +134,44 @@ export function Reader({
     return to < 80 ? 0 : to;
   };
 
+  /**
+   * Glide the page to a position with our own animation. The browser's smooth scrolling is not used: it is skipped when the
+   * phone has animations switched off or is saving battery (the page then jumps), and it is cut short on some devices.
+   * A touch or the mouse wheel stops the glide at once.
+   */
+  const glide = useRef(0);
+  const glideTo = (to: number) => {
+    cancelAnimationFrame(glide.current);
+    const from = scrollY;
+    const dist = to - from;
+    if (Math.abs(dist) < 2) return;
+    const ms = Math.min(750, Math.max(420, 320 + Math.abs(dist) * 0.45));
+    const t0 = performance.now();
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // slow, fast, slow
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms);
+      scrollTo(0, from + dist * ease(t));
+      if (t < 1) glide.current = requestAnimationFrame(step);
+    };
+    glide.current = requestAnimationFrame(step);
+  };
+  useEffect(() => {
+    const stop = () => cancelAnimationFrame(glide.current);
+    addEventListener('touchstart', stop, { passive: true });
+    addEventListener('wheel', stop, { passive: true });
+    return () => {
+      removeEventListener('touchstart', stop);
+      removeEventListener('wheel', stop);
+      cancelAnimationFrame(glide.current);
+    };
+  }, []);
+
   const jumpToSection = (id: string) => {
     auto.stop();
     tapLock.current = true;
     setCurSec(id);
     const to = sectionTarget(id);
-    if (to === null) return;
-    scrollTo({ top: to, behavior: 'smooth' });
-    // if the smooth scroll was cut short (a touch, a busy phone), finish the jump straight away
-    setTimeout(() => {
-      const again = sectionTarget(id);
-      if (tapLock.current && again !== null && Math.abs(scrollY - again) > 6) scrollTo({ top: again, behavior: 'auto' });
-    }, 900);
+    if (to !== null) glideTo(to);
   };
 
   useEffect(() => {
