@@ -96,13 +96,15 @@ export function CalendarPage({
         ) : (
           day.map((l) => {
             const entries = lineupEntries(l, songs);
-            const shown = entries.slice(0, 2);
             return (
               <div class="cal-lineup" key={l.id}>
-                {shown.map((e) => (
-                  <p key={e.key}><span class="cal-slot">{e.label}</span> {e.song.title || 'Untitled'}</p>
+                {entries.map((e) => (
+                  <p key={e.key} class="cal-row">
+                    <span class="cal-slot">{e.label}</span>
+                    <span class="cal-title">{e.song.title || 'Untitled'}</span>
+                    {e.song.key && <span class="cal-key">{e.song.key}</span>}
+                  </p>
                 ))}
-                {entries.length > shown.length && <p class="muted">{entries.length - shown.length} more {entries.length - shown.length === 1 ? 'song' : 'songs'}</p>}
                 {entries.length === 0 && <p class="muted">No songs yet</p>}
                 <p class="muted">{progressLabel(entries)}</p>
                 <button class="btn" id="cal-open" onClick={() => onOpen(l.id)}>

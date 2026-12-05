@@ -58,7 +58,7 @@ type Note = { ok: boolean; text: string } | null;
 // Songs: an Update button and a centred status line under the tabs.
 // =====================================================================================================
 
-export function useSongsTeam(songs: Song[], onUpdate: (pack: Song[]) => Promise<UpdatePlan>) {
+export function useSongsTeam(songs: Song[], onUpdate: (pack: Song[], reset?: string) => Promise<UpdatePlan>) {
   const admin = useAdmin();
   const lost = useLostAdminNotice();
   const notice = useUpdateNotice();
@@ -77,7 +77,7 @@ export function useSongsTeam(songs: Song[], onUpdate: (pack: Song[]) => Promise<
       if (!parsed.ok) setNote({ ok: false, text: 'The team songs are not ready yet. Ask the admin to update them.' });
       else if (parsed.songs.length === 0) setNote({ ok: false, text: 'The admin has not added any songs yet.' });
       else {
-        const plan = await onUpdate(parsed.songs);
+        const plan = await onUpdate(parsed.songs, parsed.reset);
         markUpdated();
         setSeenSignature('songs', packSignature(parsed.songs));
         clearNotice('songs');

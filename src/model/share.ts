@@ -24,8 +24,18 @@ const forFile = (s: Song): Song => {
   return rest;
 };
 
-export function exportSongs(songs: Song[], now = Date.now(), admin?: AdminInfo): string {
-  return JSON.stringify({ app: SHARE_APP, version: SHARE_VERSION, exportedAt: now, ...(admin ? { admin } : {}), songs: songs.map(forFile) }, null, 1);
+export function exportSongs(songs: Song[], now = Date.now(), admin?: AdminInfo, reset?: string): string {
+  return JSON.stringify({ app: SHARE_APP, version: SHARE_VERSION, exportedAt: now, ...(admin ? { admin } : {}), ...(reset ? { reset } : {}), songs: songs.map(forFile) }, null, 1);
+}
+
+/** The reset marker recorded in a songs file, if any. */
+export function readReset(text: string): string | undefined {
+  try {
+    const r = (JSON.parse(text) as { reset?: unknown }).reset;
+    return typeof r === 'string' && r ? r : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The admin recorded in a songs file, if any. */
@@ -107,7 +117,7 @@ export function cleanSong(v: unknown): Song | null {
   return song;
 }
 
-export type ParsedFile = { ok: true; songs: Song[]; invalid: number } | { ok: false; error: string };
+export type ParsedFile = { ok: true; songs: Song[]; invalid: number; reset?: string } | { ok: false; error: string };
 
 export function parseSongsFile(text: string): ParsedFile {
   let data: unknown;
@@ -130,7 +140,7 @@ export function parseSongsFile(text: string): ParsedFile {
     if (ok) songs.push(ok);
     else invalid++;
   }
-  return { ok: true, songs, invalid };
+  return { ok: true, songs, invalid, ...(typeof data.reset === 'string' && data.reset ? { reset: data.reset } : {}) };
 }
 
 export interface MergePlan {

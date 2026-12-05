@@ -112,3 +112,20 @@ describe('merging: the newer one wins', () => {
     expect(planMerge([song('A')], [])).toEqual({ puts: [], added: 0, updated: 0, unchanged: 0 });
   });
 });
+
+describe('library reset marker', () => {
+  it('is written to the published file and read back', async () => {
+    const { exportSongs, parseSongsFile, readReset } = await import('./share');
+    const text = exportSongs([], 1, { deviceId: 'a', since: 1 }, '2');
+    expect(readReset(text)).toBe('2');
+    const parsed = parseSongsFile(text);
+    expect(parsed.ok && parsed.reset).toBe('2');
+  });
+  it('is absent when the admin never set one', async () => {
+    const { exportSongs, parseSongsFile, readReset } = await import('./share');
+    const text = exportSongs([], 1);
+    expect(readReset(text)).toBeUndefined();
+    const parsed = parseSongsFile(text);
+    expect(parsed.ok && parsed.reset).toBeUndefined();
+  });
+});

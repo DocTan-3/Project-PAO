@@ -95,10 +95,30 @@ public class LineupWidgetProvider extends AppWidgetProvider {
         int padDp = (int) clamp(Math.min(widthDp, heightDp) / 14f, 6f, 14f);
         int pad = Math.round(padDp * density);
         views.setViewPadding(R.id.widget_root, pad, pad, pad, pad);
-        float headDp = clamp(heightDp / 9f, 12f, 20f);
+        float headDp = clamp(heightDp / 9f, 12f, 28f);
         float rowDp = (heightDp - padDp * 2 - headDp - 4f) / 7f;
-        float rowSp = clamp((float) Math.floor(rowDp * 0.66f), 7f, 15f);
         boolean wide = widthDp >= 200;
+
+        // the text follows the size of the box: as large as the row height allows, but never so wide that the longest
+        // title or slot name would be cut off (the slot and title columns share the width 1 : 2)
+        int longestTitle = 8;
+        int longestSlot = 6;
+        JSONArray sizing = data == null ? null : data.optJSONArray("rows");
+        if (sizing != null) {
+            for (int i = 0; i < Math.min(sizing.length(), ROWS.length); i++) {
+                JSONObject r = sizing.optJSONObject(i);
+                if (r != null) {
+                    longestTitle = Math.max(longestTitle, r.optString("title", "").length());
+                    longestSlot = Math.max(longestSlot, r.optString("slot", "").length());
+                }
+            }
+        }
+        float byHeight = rowDp * 0.8f;
+        float keyDp = byHeight * 1.7f;
+        float inner = Math.max(40f, widthDp - padDp * 2f - keyDp);
+        float byTitle = (inner * 2f / 3f) / (longestTitle * 0.56f);
+        float bySlot = (inner / 3f) / (longestSlot * 0.56f);
+        float rowSp = clamp((float) Math.floor(Math.min(byHeight, Math.min(byTitle, bySlot))), 7f, 30f);
 
         // tapping the widget opens the app
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
@@ -115,7 +135,7 @@ public class LineupWidgetProvider extends AppWidgetProvider {
         views.setTextColor(R.id.widget_date, primary);
         views.setTextColor(R.id.widget_brand, secondary);
         views.setTextColor(R.id.widget_empty, secondary);
-        views.setTextViewTextSize(R.id.widget_date, TypedValue.COMPLEX_UNIT_SP, clamp(rowSp + 2f, 8f, 17f));
+        views.setTextViewTextSize(R.id.widget_date, TypedValue.COMPLEX_UNIT_SP, clamp(rowSp + 2f, 8f, 32f));
         views.setTextViewTextSize(R.id.widget_brand, TypedValue.COMPLEX_UNIT_SP, Math.max(7f, rowSp - 3f));
         views.setViewVisibility(R.id.widget_brand, wide ? View.VISIBLE : View.GONE);
         views.setTextViewTextSize(R.id.widget_empty, TypedValue.COMPLEX_UNIT_SP, rowSp);

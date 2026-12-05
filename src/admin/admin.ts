@@ -7,10 +7,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { adminVerdict, packSignature } from '../model/pack';
 import type { Lineup } from '../model/lineup';
 import { exportLineups } from '../model/lineupShare';
-import { exportSongs, parseSongsFile, readAdmin } from '../model/share';
+import { exportSongs, parseSongsFile, readAdmin, readReset } from '../model/share';
 import type { Song } from '../model/types';
 import { ADMIN_PASSWORD, adminAvailable } from './config';
-import { LINEUPS_FILE } from './config';
+import { LIBRARY_RESET, LINEUPS_FILE } from './config';
 import { fetchPackText, writeFileText, writePackText } from './github';
 
 const KEY_ADMIN = 'pao:admin';
@@ -81,7 +81,7 @@ export async function activateAdmin(password: string): Promise<ActivateResult> {
   const current: Song[] = parsed && parsed.ok ? parsed.songs : [];
   const before = text ? readAdmin(text) : null;
   const since = Date.now();
-  await writePackText(exportSongs(current, since, { deviceId: deviceId(), since }));
+  await writePackText(exportSongs(current, since, { deviceId: deviceId(), since }, text ? readReset(text) : undefined));
   write(KEY_SINCE, String(since));
   setAdmin(true);
   return { ok: true, tookOver: !!before && before.deviceId !== deviceId() };
@@ -113,7 +113,7 @@ export async function publishSongs(songs: Song[]): Promise<PublishResult> {
     return { ok: false, reason: 'not-admin' };
   }
   // write this phone as the admin again, so even an out-of-date copy of the file is corrected
-  await writePackText(exportSongs(songs, Date.now(), { deviceId: deviceId(), since: mySince() || a?.since || Date.now() }));
+  await writePackText(exportSongs(songs, Date.now(), { deviceId: deviceId(), since: mySince() || a?.since || Date.now() }, LIBRARY_RESET));
   write(KEY_PUBLISHED, JSON.stringify({ at: Date.now(), sig: packSignature(songs) }));
   return { ok: true, count: songs.length };
 }

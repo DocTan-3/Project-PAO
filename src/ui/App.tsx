@@ -178,7 +178,7 @@ function AppInner() {
         all = await store.list();
       }
       // one-time clean-up: every song except Amazing Grace is removed, and line up slots that used them become empty
-      if (!BASIC_SAMPLES && !flag('pao:songs-reset-1')) {
+      if (!BASIC_SAMPLES && !flag('pao:songs-reset-2')) {
         const gone = all.filter((x) => x.id !== KEEP_SONG_ID);
         for (const x of gone) await store.delete(x.id);
         if (gone.length > 0) {
@@ -188,7 +188,7 @@ function AppInner() {
           }
         }
         for (const x of demoSongs()) if (!all.some((y) => y.id === x.id)) await store.put(x);
-        flag('pao:songs-reset-1', '1');
+        flag('pao:songs-reset-2', '1');
         all = await store.list();
       }
       setSongs(all);
@@ -230,8 +230,17 @@ function AppInner() {
   };
 
   /** The team's published songs arrived: refresh the team's songs; the person's own songs are never touched. */
-  const updateFromTeam = async (pack: Song[]) => {
+  const updateFromTeam = async (pack: Song[], reset?: string) => {
     const plan = planUpdate(songs, pack);
+    // the admin asked everyone to start over: every song that is not in the published list goes, even a copy the person changed
+    if (reset && !admin && flag('pao:reset-id') !== reset) {
+      const inPack = new Set(pack.map((p) => p.id));
+      const extra = songs.filter((s) => !inPack.has(s.id) && !plan.removes.includes(s.id)).map((s) => s.id);
+      plan.removes.push(...extra);
+      plan.removed += extra.length;
+      plan.keptMine = 0;
+      flag('pao:reset-id', reset);
+    }
     const addedNames = plan.puts.filter((p) => !songs.some((x) => x.id === p.id)).map((p) => p.title);
     const lines = songChangeLines(addedNames, plan.updated, plan.removed);
     if (lines.length > 0) setWhatsNew({ title: "What's New", groups: [{ title: 'Songs', count: addedNames.length + plan.updated + plan.removed, lines }], view: 'songs' });

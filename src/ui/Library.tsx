@@ -42,7 +42,7 @@ export function Library({
   onNew: (language: Language) => void;
   onDelete: (id: string) => void;
   onMenu: () => void;
-  onUpdate: (pack: Song[]) => Promise<UpdatePlan>;
+  onUpdate: (pack: Song[], reset?: string) => Promise<UpdatePlan>;
   /** only the admin phone can add or delete songs when team updates are set up */
   canEdit?: boolean;
   /** songs from the admin that have not been opened yet (they get a New tag) */

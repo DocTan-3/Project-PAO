@@ -13,6 +13,12 @@ const GIST_ID_IN_CODE = '2af8613f377bf2efb93a31cbcd87ced5';
 const TEAM_OFF = import.meta.env.VITE_TEAM === 'off';
 export const GIST_ID: string = TEAM_OFF ? '' : import.meta.env.VITE_GIST_ID || GIST_ID_IN_CODE;
 /** The two published files in the Gist: songs and line ups are published and updated separately. */
+/**
+ * Bumped when the admin wants every phone to start over with exactly the published songs: a member phone that updates
+ * from a file with a newer reset removes every other song (including copies it edited), once.
+ */
+export const LIBRARY_RESET = '2';
+
 export const GIST_FILE = 'songs.json';
 export const LINEUPS_FILE = 'lineups.json';
 
