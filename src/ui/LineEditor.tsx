@@ -33,6 +33,7 @@ interface Chip {
   id: string;
   text: string;
   x: number;
+  ax: number; // where the chord is anchored in the lyric; the chip is centred on it
   w: number;
   level: number;
   at: number;
@@ -58,12 +59,13 @@ export function LineEditor(p: LineEditorProps) {
       .sort((a, b) => (chordOnlyLine ? a.i - b.i : a.c.at - b.c.at || a.i - b.i));
     for (const { c } of ordered) {
       const w = measureChord(c.text || '?') + CHIP_PAD;
-      const x = chordOnlyLine ? seqX : PAD + measure(line.lyrics.slice(0, c.at));
+      const ax = chordOnlyLine ? seqX : PAD + measure(line.lyrics.slice(0, c.at));
+      const x = chordOnlyLine ? ax : Math.max(0, ax - w / 2);
       let level = ends.findIndex((end) => x >= end);
       if (chordOnlyLine || level < 0) level = chordOnlyLine ? 0 : ends.length;
       ends[level] = x + w + 2;
       if (chordOnlyLine) seqX = x + w + 6;
-      out.push({ id: c.id, text: c.text, x, w, level, at: c.at });
+      out.push({ id: c.id, text: c.text, x, ax, w, level, at: c.at });
     }
     return { chips: out, levels: Math.max(1, ends.length), seqEnd: seqX };
   }, [line.chords, line.lyrics, measure, measureChord, chordOnlyLine]);
@@ -71,8 +73,9 @@ export function LineEditor(p: LineEditorProps) {
   const textW = measure(line.lyrics);
   const seqW = chips.reduce((m, c) => Math.max(m, c.x + c.w), 0);
   const ghostText = p.pending?.text || '?';
-  const ghostX = p.pending ? (chordOnlyLine ? seqEnd : PAD + measure(line.lyrics.slice(0, p.pending.at))) : 0;
   const ghostW = p.pending ? measureChord(ghostText) + CHIP_PAD : 0;
+  const ghostAnchor = p.pending ? (chordOnlyLine ? seqEnd : PAD + measure(line.lyrics.slice(0, p.pending.at))) : 0;
+  const ghostX = chordOnlyLine ? ghostAnchor : Math.max(0, ghostAnchor - ghostW / 2);
   const innerW = Math.max(textW, seqW, ghostX + ghostW) + PAD * 2 + 80;
 
   const xFromPointer = (clientX: number) => clientX - stripRef.current!.getBoundingClientRect().left - PAD;
@@ -164,12 +167,12 @@ export function LineEditor(p: LineEditorProps) {
                   {ghostText}
                 </span>
                 {!chordOnlyLine && (
-                  <span class="le-guide ghost" style={{ left: `${ghostX}px`, top: `${levels * CHIP_H + CHIP_H - 2}px` }} />
+                  <span class="le-guide ghost" style={{ left: `${ghostAnchor}px`, top: `${levels * CHIP_H + CHIP_H - 2}px` }} />
                 )}
               </>
             )}
             {sel && !chordOnlyLine && !p.pending && (
-              <span class="le-guide" style={{ left: `${sel.x}px`, top: `${stripH - 2}px` }} />
+              <span class="le-guide" style={{ left: `${sel.ax}px`, top: `${stripH - 2}px` }} />
             )}
           </div>
           <input
