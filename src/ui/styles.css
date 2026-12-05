@@ -933,7 +933,9 @@ body::after { content: ""; position: fixed; inset: auto 0 0; height: var(--sai-b
 .ss-bar, .ss-fill { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
 .ss-bar { right: 0; background: var(--line); }
 .ss-fill { background: var(--accent); }
-.ss-handle { position: absolute; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--accent); touch-action: none; cursor: grab; }
+.ss-handle { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--accent); touch-action: none; cursor: grab; }
+/* the circle is small, but the area that grabs it is not: 44px around it */
+.ss-handle::before { content: ''; position: absolute; inset: -13px; border-radius: 50%; }
 .ss-handle.held { cursor: grabbing; transform: scale(1.15); }
 .ss-handle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .size-val { min-width: 2ch; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }

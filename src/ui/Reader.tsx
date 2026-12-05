@@ -119,11 +119,33 @@ export function Reader({
     setSheet(text);
   };
 
+  /**
+   * Where to scroll so a section starts just under the pinned header and chips. Worked out here (not by the browser's
+   * scrollIntoView) so it behaves the same on every phone and tablet. A section that would land within 80px of the top of
+   * the page goes all the way to the top.
+   */
+  const sectionTarget = (id: string): number | null => {
+    const el = document.getElementById(`sec-${id}`);
+    if (!el) return null;
+    const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const chips = document.getElementById('section-chips');
+    const pinned = chips ? parseFloat(getComputedStyle(chips).top) + chips.offsetHeight : 0;
+    const to = Math.min(max, Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - pinned - 8)));
+    return to < 80 ? 0 : to;
+  };
+
   const jumpToSection = (id: string) => {
     auto.stop();
     tapLock.current = true;
     setCurSec(id);
-    document.getElementById(`sec-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const to = sectionTarget(id);
+    if (to === null) return;
+    scrollTo({ top: to, behavior: 'smooth' });
+    // if the smooth scroll was cut short (a touch, a busy phone), finish the jump straight away
+    setTimeout(() => {
+      const again = sectionTarget(id);
+      if (tapLock.current && again !== null && Math.abs(scrollY - again) > 6) scrollTo({ top: again, behavior: 'auto' });
+    }, 900);
   };
 
   useEffect(() => {
