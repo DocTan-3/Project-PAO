@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { monthCells, monthTitle, shiftMonth } from '../model/calendar';
-import { type Lineup, formatDate, groupLineups, lineupEntries, progressLabel, todayISO } from '../model/lineup';
+import { type Lineup, SLOT_ORDER, formatDate, groupLineups, slotLabel, todayISO } from '../model/lineup';
 import type { Song } from '../model/types';
 import { Icon } from './icons';
 import { ThemeToggle } from './theme';
@@ -32,6 +32,7 @@ export function CalendarPage({
   const start = useMemo(() => groupLineups(lineups, today).upcoming[0]?.date ?? today, []);
   const [selected, setSelected] = useState(start);
   const [view, setView] = useState({ year: +start.slice(0, 4), month0: +start.slice(5, 7) - 1 });
+  const byId = useMemo(() => new Map(songs.map((x) => [x.id, x])), [songs]);
   const byDate = useMemo(() => {
     const m = new Map<string, Lineup[]>();
     for (const l of lineups) m.set(l.date, [...(m.get(l.date) ?? []), l]);
@@ -98,18 +99,17 @@ export function CalendarPage({
           </>
         ) : (
           day.map((l) => {
-            const entries = lineupEntries(l, songs);
+            // every place in the line up is listed; an empty one shows a dash (Response only when it is used)
+            const rows = SLOT_ORDER.filter((k) => k !== 'response' || l.slots.response).map((k) => ({ key: k, song: l.slots[k] ? byId.get(l.slots[k]!) : undefined }));
             return (
               <div class="cal-lineup" key={l.id}>
-                {entries.map((e) => (
-                  <p key={e.key} class="cal-row">
-                    <span class="cal-slot">{e.label}</span>
-                    <span class="cal-title">{e.song.title || 'Untitled'}</span>
-                    {e.song.key && <span class="cal-key">{e.song.key}</span>}
+                {rows.map((r) => (
+                  <p key={r.key} class="cal-row">
+                    <span class="cal-slot">{slotLabel(r.key)}</span>
+                    <span class={`cal-title${r.song ? '' : ' empty'}`}>{r.song ? r.song.title || 'Untitled' : '—'}</span>
+                    {r.song?.key && <span class="cal-key">{r.song.key}</span>}
                   </p>
                 ))}
-                {entries.length === 0 && <p class="muted">No songs yet</p>}
-                <p class="muted">{progressLabel(entries)}</p>
                 <button class="btn" id="cal-open" onClick={() => onOpen(l.id)}>
                   {canEdit ? 'Open and edit the line up' : 'Open the line up'}
                   <Icon name="next" size={18} />

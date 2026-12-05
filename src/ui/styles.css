@@ -1223,3 +1223,5 @@ a.btn { text-decoration: none; }
 
 /* no pinch zoom (tablet): scrolling still works, the font size is changed in Settings */
 html, body { touch-action: pan-x pan-y; }
+
+.cal-row .cal-title.empty { color: var(--muted); font-weight: 400; }
