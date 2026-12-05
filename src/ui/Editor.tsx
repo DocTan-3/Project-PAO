@@ -33,7 +33,7 @@ const KEYS = [
   'C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B',
   'Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm',
 ];
-const SECTION_NAMES = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Intro', 'Outro'];
+const SECTION_NAMES = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Interlude', 'Intro', 'Outro'];
 
 export type ExitTarget = 'library' | 'preview';
 

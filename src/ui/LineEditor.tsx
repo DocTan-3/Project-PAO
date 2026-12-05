@@ -8,7 +8,7 @@ import { makeMeasure } from './measure';
 
 const PAD = 12; // left padding of the lyric input, in px
 const CHIP_H = 30;
-const CHIP_PAD = 14; // horizontal chip padding total
+const CHIP_PAD = 18; // horizontal chip padding total
 
 export interface LineEditorProps {
   line: Line;
@@ -73,7 +73,7 @@ export function LineEditor(p: LineEditorProps) {
   const textW = measure(line.lyrics);
   const seqW = chips.reduce((m, c) => Math.max(m, c.x + c.w), 0);
   const ghostText = p.pending?.text || '?';
-  const ghostW = p.pending ? measureChord(ghostText) + CHIP_PAD : 0;
+  const ghostW = p.pending ? measureChord(ghostText) + CHIP_PAD + 2 : 0; // + the thicker dashed border
   const ghostAnchor = p.pending ? (chordOnlyLine ? seqEnd : PAD + measure(line.lyrics.slice(0, p.pending.at))) : 0;
   const ghostX = chordOnlyLine ? ghostAnchor : Math.max(0, ghostAnchor - ghostW / 2);
   const innerW = Math.max(textW, seqW, ghostX + ghostW) + PAD * 2 + 80;
@@ -167,7 +167,7 @@ export function LineEditor(p: LineEditorProps) {
                   {ghostText}
                 </span>
                 {!chordOnlyLine && (
-                  <span class="le-guide ghost" style={{ left: `${ghostAnchor}px`, top: `${levels * CHIP_H + CHIP_H - 2}px` }} />
+                  <span class="le-pointer" style={{ left: `${ghostAnchor}px`, top: `${levels * CHIP_H + CHIP_H - 2}px` }} />
                 )}
               </>
             )}
