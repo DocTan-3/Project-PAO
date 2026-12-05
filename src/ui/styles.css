@@ -1235,3 +1235,13 @@ a.btn { text-decoration: none; }
 html, body { touch-action: pan-x pan-y; }
 
 .cal-row .cal-title.empty { color: var(--muted); font-weight: 400; }
+
+/* dragging a whole part by its grip */
+.grip-btn { flex: none; width: 40px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2, var(--bg)); color: var(--muted); font-size: 1.1rem; letter-spacing: -3px; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.grip-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ed-section { position: relative; }
+.ed-section.lifted { z-index: 30; box-shadow: 0 10px 28px #0004; border-color: var(--text); background: var(--bg); }
+.ed-section.lifted .grip-btn { cursor: grabbing; }
+.ed-section.drop-before::before, .ed-section.drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 5px; border-radius: 3px; background: var(--text); z-index: 40; }
+.ed-section.drop-before::before { top: -10px; }
+.ed-section.drop-after::after { bottom: -10px; }

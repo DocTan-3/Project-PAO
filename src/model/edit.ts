@@ -192,6 +192,16 @@ export function addSection(song: Song, label: string): Song {
   return touch({ ...song, sections: [...song.sections, mkSection(label, mkLine(''))] });
 }
 
+/** Move a whole part (lyrics and chords with it) so it ends up at position `to` (0 = first) in the song. */
+export function moveSection(song: Song, sectionId: string, to: number): Song {
+  const from = song.sections.findIndex((s) => s.id === sectionId);
+  if (from < 0) return song;
+  const rest = song.sections.filter((s) => s.id !== sectionId);
+  const at = Math.max(0, Math.min(rest.length, to));
+  if (at === from) return song;
+  return touch({ ...song, sections: [...rest.slice(0, at), song.sections[from]!, ...rest.slice(at)] });
+}
+
 export function removeSection(song: Song, sectionId: string): Song {
   return touch({ ...song, sections: song.sections.filter((s) => s.id !== sectionId) });
 }

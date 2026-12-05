@@ -5,6 +5,7 @@ import {
   addSection,
   mapLine,
   mergeUp,
+  moveSection,
   moveChord,
   removeChord,
   removeLine,
@@ -96,6 +97,52 @@ export function Editor({
     setCanUndo(true);
     setStatus('saving');
   }, []);
+
+  // ---- drag a whole part to a new place (the grip on its header) ----
+  const [drag, setDrag] = useState<{ id: string; dy: number; to: number } | null>(null);
+  const dragRef = useRef<{ id: string; startY: number; startScroll: number; clientY: number; from: number; to: number; dy: number; raf: number } | null>(null);
+  const centres = (): { id: string; mid: number }[] =>
+    songRef.current.sections.map((x) => {
+      const el = document.getElementById(`edsec-${x.id}`)!;
+      return { id: x.id, mid: el.offsetTop + el.offsetHeight / 2 };
+    });
+  const dragStep = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    // scroll the page when the finger is near the top or bottom edge
+    const edge = 90;
+    if (d.clientY < edge) scrollBy(0, -Math.ceil((edge - d.clientY) / 5));
+    else if (d.clientY > innerHeight - edge) scrollBy(0, Math.ceil((d.clientY - (innerHeight - edge)) / 5));
+    d.dy = d.clientY - d.startY + (scrollY - d.startScroll);
+    const c = centres();
+    const me = c.find((x) => x.id === d.id)!;
+    const others = c.filter((x) => x.id !== d.id);
+    const to = others.filter((x) => x.mid < me.mid + d.dy).length;
+    d.to = to;
+    setDrag({ id: d.id, dy: d.dy, to });
+    d.raf = requestAnimationFrame(dragStep);
+  };
+  const dragStart = (e: PointerEvent, id: string) => {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const from = songRef.current.sections.findIndex((x) => x.id === id);
+    dragRef.current = { id, startY: e.clientY, startScroll: scrollY, clientY: e.clientY, from, to: from, dy: 0, raf: 0 };
+    setSel(null);
+    setPending(null);
+    dragRef.current.raf = requestAnimationFrame(dragStep);
+    setDrag({ id, dy: 0, to: from });
+  };
+  const dragMove = (e: PointerEvent) => {
+    if (dragRef.current) dragRef.current.clientY = e.clientY;
+  };
+  const dragEnd = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    cancelAnimationFrame(d.raf);
+    dragRef.current = null;
+    setDrag(null);
+    if (d.to !== d.from) commit(moveSection(songRef.current, d.id, d.to));
+  };
+  useEffect(() => () => cancelAnimationFrame(dragRef.current?.raf ?? 0), []);
 
   const undo = () => {
     const prev = past.current.pop();
@@ -355,8 +402,18 @@ export function Editor({
         </p>
       </section>
 
-      {song.sections.map((sec) => (
-        <section class="ed-section" key={sec.id}>
+      {song.sections.map((sec, secIndex) => {
+        // while a part is dragged: where it will land (a line before or after the part that is there now)
+        const others = drag ? song.sections.filter((x) => x.id !== drag.id) : [];
+        const dropBefore = drag && drag.id !== sec.id && others[drag.to]?.id === sec.id;
+        const dropAfter = drag && drag.id !== sec.id && drag.to >= others.length && others[others.length - 1]?.id === sec.id;
+        return (
+        <section
+          id={`edsec-${sec.id}`}
+          class={`ed-section${drag?.id === sec.id ? ' lifted' : ''}${dropBefore ? ' drop-before' : ''}${dropAfter ? ' drop-after' : ''}`}
+          style={drag?.id === sec.id ? { transform: `translateY(${drag.dy}px)` } : undefined}
+          key={sec.id}
+        >
           <div class="sec-head">
             {restricted ? (
               <span class="sec-label sec-ro">{sec.label}</span>
@@ -372,6 +429,26 @@ export function Editor({
                 <button class="btn sm" onClick={() => commit(removeSection(song, sec.id))} aria-label={`Remove section ${sec.label}`}>
                   Remove
                 </button>
+                {song.sections.length > 1 && (
+                  <button
+                    type="button"
+                    class="grip-btn"
+                    aria-label={`Move ${sec.label || 'this part'}: hold and drag up or down`}
+                    title="Hold and drag to move this part"
+                    onPointerDown={(e) => dragStart(e, sec.id)}
+                    onPointerMove={dragMove}
+                    onPointerUp={dragEnd}
+                    onPointerCancel={dragEnd}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp' && secIndex > 0) commit(moveSection(song, sec.id, secIndex - 1));
+                      else if (e.key === 'ArrowDown' && secIndex < song.sections.length - 1) commit(moveSection(song, sec.id, secIndex + 1));
+                      else return;
+                      e.preventDefault();
+                    }}
+                  >
+                    <span aria-hidden="true">⋮⋮</span>
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -431,7 +508,8 @@ export function Editor({
             </div>
           )}
         </section>
-      ))}
+        );
+      })}
 
       {!restricted && (
       <div class="add-sections" aria-label="Add section">

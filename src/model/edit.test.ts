@@ -4,7 +4,7 @@ import { diatonicChords, formatChord, parseKey } from '../theory';
 import { mkLine, mkSection, mkSong } from './build';
 import {
   newSong,
-  addChord, adjustAnchors, mergeUp, moveChord, removeChord, removeLine, reorderChord, setLyrics,
+  addChord, adjustAnchors, mergeUp, moveChord, moveSection, removeChord, removeLine, reorderChord, setLyrics,
   splitAt, splitLine, wordStep,
 } from './edit';
 
@@ -137,5 +137,22 @@ describe('a new song', () => {
   it('starts with an Intro section, not Verse 1', () => {
     const song = newSong();
     expect(song.sections.map((x) => x.label)).toEqual(['Intro']);
+  });
+});
+
+describe('moveSection', () => {
+  const song = mkSong({ title: 'T', sections: [mkSection('Verse 1', mkLine('a')), mkSection('Chorus', mkLine('b')), mkSection('Verse 2', mkLine('c'))] });
+  const labels = (s: typeof song) => s.sections.map((x) => x.label);
+  const [v1, ch, v2] = song.sections.map((s) => s.id) as [string, string, string];
+  it('moves a part down, up, to the start and to the end', () => {
+    expect(labels(moveSection(song, v1, 1))).toEqual(['Chorus', 'Verse 1', 'Verse 2']);
+    expect(labels(moveSection(song, v2, 0))).toEqual(['Verse 2', 'Verse 1', 'Chorus']);
+    expect(labels(moveSection(song, ch, 2))).toEqual(['Verse 1', 'Verse 2', 'Chorus']);
+    expect(labels(moveSection(song, v1, 99))).toEqual(['Chorus', 'Verse 2', 'Verse 1']);
+  });
+  it('keeps the lyrics with the part and does nothing when it is already there', () => {
+    expect(moveSection(song, ch, 0).sections[0]!.lines[0]!.lyrics).toBe('b');
+    expect(moveSection(song, ch, 1)).toBe(song);
+    expect(moveSection(song, 'nope', 0)).toBe(song);
   });
 });
