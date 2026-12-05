@@ -103,6 +103,22 @@ export function LineEditor(p: LineEditorProps) {
     drag.current = null;
   };
 
+  // The marker for a chord that is about to be added can be dragged along the lyric too, until it is where it belongs.
+  const ghostDrag = useRef(false);
+  const onGhostDown = (e: PointerEvent) => {
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    ghostDrag.current = true;
+  };
+  const onGhostMove = (e: PointerEvent) => {
+    if (!ghostDrag.current || chordOnlyLine) return;
+    const at = indexAtX(line.lyrics, xFromPointer(e.clientX), measure);
+    if (p.pending && p.pending.at !== at) p.onTapStrip(at);
+  };
+  const onGhostUp = () => {
+    ghostDrag.current = false;
+  };
+
   const sel = chips.find((c) => c.id === p.selectedId);
   const rows = levels + (p.pending ? 1 : 0);
   const stripH = rows * CHIP_H + 4;
@@ -139,7 +155,11 @@ export function LineEditor(p: LineEditorProps) {
                 <span
                   class="echip ghost"
                   style={{ left: `${ghostX}px`, top: `${levels * CHIP_H + 2}px`, height: `${CHIP_H - 4}px` }}
-                  aria-label="Chord to be added here"
+                  aria-label="Chord to be added here: drag to move it"
+                  onPointerDown={onGhostDown}
+                  onPointerMove={onGhostMove}
+                  onPointerUp={onGhostUp}
+                  onPointerCancel={onGhostUp}
                 >
                   {ghostText}
                 </span>
